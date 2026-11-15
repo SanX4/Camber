@@ -1,7 +1,9 @@
 [CmdletBinding()]
-param([string]$Output=(Join-Path $PSScriptRoot '../artifacts/maven-advisories.json'))
+param([string]$Output)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
+# $PSScriptRoot is empty in param() defaults for [CmdletBinding()] scripts run with -File on Windows PowerShell 5.1.
+if(-not $Output){$Output=Join-Path $PSScriptRoot '../artifacts/maven-advisories.json'}
 $packages=@()
 Get-Content (Join-Path $root 'mobile/android/app/gradle.lockfile')|ForEach-Object {
     $line=$_ -split '=',2;$coordinate=$line[0] -split ':'

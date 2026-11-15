@@ -1,7 +1,9 @@
 [CmdletBinding()]
-param([string]$ReportDirectory=(Join-Path $PSScriptRoot '../artifacts/installer-options-tests'))
+param([string]$ReportDirectory)
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path $PSScriptRoot -Parent
+# $PSScriptRoot is empty in param() defaults for [CmdletBinding()] scripts run with -File on Windows PowerShell 5.1.
+if(-not $ReportDirectory){$ReportDirectory=Join-Path $PSScriptRoot '../artifacts/installer-options-tests'}
 $reportPath=[IO.Path]::GetFullPath($ReportDirectory)
 $artifactPath=[IO.Path]::GetFullPath((Join-Path $projectRoot 'artifacts'))+[IO.Path]::DirectorySeparatorChar
 if(!$reportPath.StartsWith($artifactPath,[StringComparison]::OrdinalIgnoreCase)){throw 'Test output must stay inside project artifacts.'}

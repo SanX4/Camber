@@ -1,7 +1,9 @@
 [CmdletBinding()]
-param([string]$CompilerRoot = (Join-Path $PSScriptRoot '../.tools/compiler/msvc'))
+param([string]$CompilerRoot)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
+# $PSScriptRoot is empty in param() defaults for [CmdletBinding()] scripts run with -File on Windows PowerShell 5.1.
+if (-not $CompilerRoot) { $CompilerRoot = Join-Path $PSScriptRoot '../.tools/compiler/msvc' }
 $CompilerRoot = (Resolve-Path $CompilerRoot).Path
 $msvcVersion = (Get-ChildItem "$CompilerRoot/VC/Tools/MSVC" -Directory | Sort-Object Name -Descending | Select-Object -First 1).Name
 $sdkVersion = (Get-ChildItem "$CompilerRoot/Windows Kits/10/Include" -Directory | Sort-Object Name -Descending | Select-Object -First 1).Name
