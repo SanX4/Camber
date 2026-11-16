@@ -91,7 +91,8 @@
       <Border Style="{StaticResource CamberPanel}"><StackPanel Spacing="20">
        <TextBlock Text="Pair your phone" FontSize="22" FontWeight="SemiBold"/>
        <TextBlock Text="Open Camber on your phone and scan the code below. Your camera stays off until you tap Start sharing." TextWrapping="Wrap" Foreground="{ThemeResource CamberMuted}"/>
-       <ComboBox x:Name="NetworkChoice" Header="PC network address"/>
+       <ComboBox x:Name="NetworkChoice" Header="PC network address" SelectionChanged="NetworkChoice_SelectionChanged"/>
+       <InfoBar x:Name="NetworkWarning" Severity="Warning" IsOpen="False" IsClosable="False" Title="This network is set to Public in Windows" Message="Windows blocks your phone on Public networks, so pairing would time out. If you trust this network, open Settings, Network and internet, choose your connection, and set Network profile type to Private network. Then create a new pairing code."/>
        <Button Content="Create pairing code" Click="Pair_Click" Style="{StaticResource CamberPrimaryButton}"/>
        <Border x:Name="QrPanel" Visibility="Collapsed" Background="White" Padding="20" CornerRadius="24" HorizontalAlignment="Left"><Image x:Name="PairingQr" Width="224" Height="224" AutomationProperties.Name="Pairing QR code. Scan in the Camber phone application."/></Border>
        <TextBlock x:Name="PairingExpiry" Text="Pairing codes expire after two minutes and work once." Foreground="{ThemeResource CamberMuted}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>

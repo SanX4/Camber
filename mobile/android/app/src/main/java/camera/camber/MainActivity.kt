@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         result.contents?.let { payload -> lifecycleScope.launch {
             status = "Pairing securely…"
             working = true
-            try { withContext(Dispatchers.IO) { link.pair(payload) } } catch (e: Exception) { working=false;status = e.message ?: "Pairing failed" }
+            try { withContext(Dispatchers.IO) { link.pair(payload) } } catch (e: Exception) { working=false;status = describeConnectionFailure(e) ?: e.message ?: "Pairing failed" }
         } }
     }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
             onStart={paused=false;working=true;status="Waiting for your PC…";if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) link.start() else permission.launch(Manifest.permission.CAMERA)},
             onPause={paused=true;link.pause()},onStop={paused=false;link.stop()},
             onScan={scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the code in Camber on Windows"))},
-            onReconnect={working=true;lifecycleScope.launch {try {withContext(Dispatchers.IO){link.connect()}}catch(e:Exception){working=false;status=e.message ?: "Connection failed"}}},
+            onReconnect={working=true;lifecycleScope.launch {try {withContext(Dispatchers.IO){link.connect()}}catch(e:Exception){working=false;status=describeConnectionFailure(e) ?: e.message ?: "Connection failed"}}},
             onForget={link.forget();pcName=null;connected=false;paused=false}) } }
     }
     override fun onResume() { super.onResume(); if (::link.isInitialized) link.setForeground(hasWindowFocus()) }

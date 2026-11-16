@@ -271,7 +271,7 @@ class CameraLink(private val context: Context, private val gestureUpdate: (Strin
                 if (text.length > 65536) { webSocket.cancel(); return }
                 try { message(JSONObject(text)) } catch (e: Exception) { releaseCamera(); update(e.message ?: "Camera connection failed", false) }
             }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { if (webSocket === socket) { isConnected=false;approvalRequested = false; releaseCamera(); update("Connection lost. Reconnect to your PC.", false) } }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { if (webSocket === socket) { val neverConnected=!isConnected;isConnected=false;approvalRequested = false; releaseCamera(); update((if(neverConnected) describeConnectionFailure(t) else null) ?: "Connection lost. Reconnect to your PC.", false) } }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (webSocket === socket) { isConnected=false;approvalRequested = false; releaseCamera(); update("Camera disconnected.", false) } }
         })
     }

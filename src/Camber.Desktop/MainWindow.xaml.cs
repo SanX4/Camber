@@ -183,8 +183,15 @@ public sealed partial class MainWindow : Window
         finally { polling = false; }
     }
     private void ShowError(string text) { warningUntil = DateTimeOffset.UtcNow.AddSeconds(8); Notice.Title = "Camber needs your attention"; Notice.Message = text; Notice.Severity = InfoBarSeverity.Warning; Notice.IsOpen = true; }
+    private void UpdateNetworkWarning()
+    {
+        // Read-only check. Unknown (no adapter, COM failure) shows nothing rather than a false alarm.
+        NetworkWarning.IsOpen = NetworkChoice.SelectedItem is string address && NetworkProfile.ForAddress(address) == NetworkProfileKind.Public;
+    }
+    private void NetworkChoice_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (uiReady) UpdateNetworkWarning(); }
     private void Navigate(string tag)
     {
+        if (tag == "connect") UpdateNetworkWarning();
         CameraPage.Visibility = tag == "camera" ? Visibility.Visible : Visibility.Collapsed;
         ConnectPage.Visibility = tag == "connect" ? Visibility.Visible : Visibility.Collapsed;
         DevicesPage.Visibility = tag == "devices" ? Visibility.Visible : Visibility.Collapsed;
@@ -211,6 +218,7 @@ public sealed partial class MainWindow : Window
     private async void Pair_Click(object sender, RoutedEventArgs e)
     {
         if (NetworkChoice.SelectedItem is not string address) { ShowError("Connect this PC to your local network first."); return; }
+        UpdateNetworkWarning(); // Re-check: the user may have just switched the profile to Private.
         var payload = await Request(new { type = "pairing", address });
         if (payload is null) return;
         using var qr = QRCodeGenerator.GenerateQrCode(payload.Value.GetRawText(), QRCodeGenerator.ECCLevel.M);
