@@ -20,6 +20,19 @@ if($Rust){
     $image=[Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($camber))
     if($image -match '(?i)vcruntime140(_1)?\.dll|msvcp140'){throw 'Camber.exe depends on the Visual C++ runtime; build with .cargo/config.toml (crt-static).'}
     Write-Host 'PASS: Camber.exe and Camber.Camera.dll are packaged; Camber.exe needs no Visual C++ runtime.'
+    # The notices for the crates in Camber.exe must ship with it and match this Cargo.lock.
+    $licenses=Join-Path $publishPath 'licenses'
+    foreach($name in @('NOTICE.md','Rust-crates.txt','Rust-standard-library.html','Slint-Royalty-free-2.0.md')){
+        $file=Join-Path $licenses $name
+        if(!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -eq 0){throw "The Rust package is missing licenses/$name."}
+    }
+    $lock=(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../Cargo.lock') -Raw -Encoding UTF8).Replace("`r`n","`n")
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try{$digest=-join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($lock)) | ForEach-Object {$_.ToString('x2')})}finally{$sha.Dispose()}
+    $crates=Get-Content -LiteralPath (Join-Path $licenses 'Rust-crates.txt') -Raw -Encoding UTF8
+    if(!$crates.Contains("Cargo.lock SHA-256 (LF line endings): $digest")){throw 'licenses/Rust-crates.txt does not match Cargo.lock. Run python tools/rust-notices.py.'}
+    if(!$crates.Contains('LicenseRef-Slint-Royalty-free-2.0')){throw 'licenses/Rust-crates.txt has no Slint license notice.'}
+    Write-Host 'PASS: Rust crate, standard library and Slint notices are packaged and match Cargo.lock.'
     # Read-only: lists processes and exits. 20 only means a Camber is open on this PC right now.
     $check=Start-Process -FilePath $camber -ArgumentList '--check-running' -WindowStyle Hidden -Wait -PassThru
     if($check.ExitCode -notin @(0,20)){throw "Camber.exe --check-running failed ($($check.ExitCode))."}
