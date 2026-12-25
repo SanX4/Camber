@@ -448,8 +448,10 @@ mod tests {
     fn frames_reach_a_compatible_reader_and_disable_revokes_them() {
         let sid = current_user_sid().unwrap();
         let name = format!("Local\\CamberTest.{}", std::process::id());
-        // The camera source creates its objects for this user, SYSTEM and LOCAL SERVICE only.
-        let sddl = HSTRING::from(format!("D:P(A;;GA;;;{sid})(A;;GA;;;SY)(A;;GA;;;LS)"));
+        // The camera source creates its objects for this user, SYSTEM and LOCAL SERVICE only. The
+        // explicit owner matters when tests run elevated: Windows would otherwise make Administrators
+        // the owner, which the sink rightly refuses.
+        let sddl = HSTRING::from(format!("O:{sid}D:P(A;;GA;;;{sid})(A;;GA;;;SY)(A;;GA;;;LS)"));
         let mut descriptor = PSECURITY_DESCRIPTOR::default();
         // SAFETY: creating test-owned kernel objects with an explicit descriptor, freed below.
         let (map, mutex) = unsafe {

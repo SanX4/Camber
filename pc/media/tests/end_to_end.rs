@@ -74,7 +74,7 @@ struct CameraSource {
 impl CameraSource {
     fn create(name: &str) -> Self {
         let sid = camera::current_user_sid().unwrap();
-        let sddl = HSTRING::from(format!("D:P(A;;GA;;;{sid})(A;;GA;;;SY)(A;;GA;;;LS)"));
+        let sddl = HSTRING::from(format!("O:{sid}D:P(A;;GA;;;{sid})(A;;GA;;;SY)(A;;GA;;;LS)"));
         let mut descriptor = PSECURITY_DESCRIPTOR::default();
         // SAFETY: test-owned kernel objects; the descriptor is freed after use.
         unsafe {
