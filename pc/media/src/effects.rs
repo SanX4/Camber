@@ -56,10 +56,10 @@ impl Canvas<'_> {
     }
 
     fn ellipse(&mut self, x: f32, y: f32, width: f32, height: f32, rgb: u32, opacity: f32) {
-        if let Some(rect) = Rect::from_xywh(x - width / 2.0, y - height / 2.0, width, height) {
-            if let Some(path) = PathBuilder::from_oval(rect) {
-                self.fill(&path, rgb, opacity, Transform::identity());
-            }
+        if let Some(rect) = Rect::from_xywh(x - width / 2.0, y - height / 2.0, width, height)
+            && let Some(path) = PathBuilder::from_oval(rect)
+        {
+            self.fill(&path, rgb, opacity, Transform::identity());
         }
     }
 
@@ -71,6 +71,7 @@ impl Canvas<'_> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)] // geometry plus paint, kept flat for the hot drawing loop
     fn line(&mut self, x: f32, y: f32, x2: f32, y2: f32, width: f32, rgb: u32, opacity: f32) {
         if opacity <= 0.004 {
             return;
@@ -110,8 +111,19 @@ impl Canvas<'_> {
             self.fill(&path, 0x2f7cf6, opacity, transform);
         }
         const HAND: [(f32, f32); 13] = [
-            (-0.5, 0.05), (-0.25, 0.05), (-0.05, -0.38), (-0.04, -0.68), (0.12, -0.68), (0.23, -0.45), (0.18, -0.16),
-            (0.55, -0.16), (0.68, -0.02), (0.48, 0.57), (-0.25, 0.57), (-0.25, 0.43), (-0.5, 0.43),
+            (-0.5, 0.05),
+            (-0.25, 0.05),
+            (-0.05, -0.38),
+            (-0.04, -0.68),
+            (0.12, -0.68),
+            (0.23, -0.45),
+            (0.18, -0.16),
+            (0.55, -0.16),
+            (0.68, -0.02),
+            (0.48, 0.57),
+            (-0.25, 0.57),
+            (-0.25, 0.43),
+            (-0.5, 0.43),
         ];
         let mut b = PathBuilder::new();
         b.move_to(HAND[0].0 * size, HAND[0].1 * size);
@@ -124,6 +136,7 @@ impl Canvas<'_> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)] // geometry plus paint, kept flat for the hot drawing loop
     fn rect(&mut self, x: f32, y: f32, width: f32, height: f32, degrees: f32, rgb: u32, opacity: f32) {
         if let Some(rect) = Rect::from_xywh(-width / 2.0, -height / 2.0, width, height) {
             let path = PathBuilder::from_rect(rect);
@@ -258,7 +271,7 @@ fn rain(c: &mut Canvas, t: f32, motion: f32) {
             let depth = (layer as f32 + noise(id + 71)) / 3.0;
             let speed = 0.48 + depth * 0.72 + noise(id + 290) * 0.18;
             let y = h * (-0.14 + 1.3 * fract(noise(id + 130) + motion * speed));
-            let x = w * (-0.18 + 1.36 * noise(id + 20)) + wind * y + u * 0.015 * (motion * 0.8 + noise(id + 42) * 6.28).sin();
+            let x = w * (-0.18 + 1.36 * noise(id + 20)) + wind * y + u * 0.015 * (motion * 0.8 + noise(id + 42) * std::f32::consts::TAU).sin();
             let length = u * (0.015 + depth * 0.055);
             let width = (u * (0.003 + depth * 0.006)).max(1.0);
             let a = 0.18 + depth * 0.43;
@@ -337,11 +350,7 @@ impl Reactions {
 
 /// BT.601 limited-range conversion of a premultiplied overlay pixel.
 fn yuv(r: f32, g: f32, b: f32) -> (f32, f32, f32) {
-    (
-        16.0 + 0.2568 * r + 0.5041 * g + 0.0979 * b,
-        128.0 - 0.1482 * r - 0.2910 * g + 0.4392 * b,
-        128.0 + 0.4392 * r - 0.3678 * g - 0.0714 * b,
-    )
+    (16.0 + 0.2568 * r + 0.5041 * g + 0.0979 * b, 128.0 - 0.1482 * r - 0.2910 * g + 0.4392 * b, 128.0 + 0.4392 * r - 0.3678 * g - 0.0714 * b)
 }
 
 /// Blends a half-resolution, display-oriented overlay into the source-oriented NV12 frame.

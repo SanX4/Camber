@@ -10,8 +10,8 @@ use windows::Win32::NetworkManagement::IpHelper::{
 };
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows::Win32::Networking::NetworkListManager::{
-    INetworkConnection, INetworkListManager, NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED,
-    NLM_NETWORK_CATEGORY_PRIVATE, NLM_NETWORK_CATEGORY_PUBLIC, NetworkListManager,
+    INetworkConnection, INetworkListManager, NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED, NLM_NETWORK_CATEGORY_PRIVATE, NLM_NETWORK_CATEGORY_PUBLIC,
+    NetworkListManager,
 };
 use windows::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
 use windows::Win32::System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx};
@@ -50,13 +50,15 @@ impl LocalAddress {
     }
 
     fn rank(&self) -> u8 {
+        // Physical networks always come first: a phone can reach a Public network once its
+        // profile is changed, but never a virtual switch inside this PC.
         let kind = match self.kind {
             AdapterKind::WiFi => 0,
             AdapterKind::Ethernet => 1,
-            AdapterKind::Other => 2,
-            AdapterKind::Virtual => 3,
+            AdapterKind::Other => 4,
+            AdapterKind::Virtual => 8,
         };
-        let profile = if self.profile == NetworkProfile::Public { 4 } else { 0 };
+        let profile = if self.profile == NetworkProfile::Public { 2 } else { 0 };
         kind + profile
     }
 }
@@ -185,10 +187,23 @@ mod tests {
 
     #[test]
     fn public_networks_sort_after_private_ones() {
-        let public = LocalAddress { address: Ipv4Addr::new(192, 168, 1, 2), adapter: "Ethernet".into(), kind: AdapterKind::Ethernet, profile: NetworkProfile::Public };
-        let private = LocalAddress { address: Ipv4Addr::new(10, 0, 0, 2), adapter: "Wi-Fi".into(), kind: AdapterKind::WiFi, profile: NetworkProfile::Private };
+        let public = LocalAddress {
+            address: Ipv4Addr::new(192, 168, 1, 2),
+            adapter: "Ethernet".into(),
+            kind: AdapterKind::Ethernet,
+            profile: NetworkProfile::Public,
+        };
+        let private =
+            LocalAddress { address: Ipv4Addr::new(10, 0, 0, 2), adapter: "Wi-Fi".into(), kind: AdapterKind::WiFi, profile: NetworkProfile::Private };
         assert!(private.rank() < public.rank());
         assert!(private.is_recommended() && !public.is_recommended());
+        let virtual_switch = LocalAddress {
+            address: Ipv4Addr::new(172, 21, 192, 1),
+            adapter: "vEthernet (WSL)".into(),
+            kind: AdapterKind::Virtual,
+            profile: NetworkProfile::Unknown,
+        };
+        assert!(public.rank() < virtual_switch.rank(), "a real network the phone can join beats a virtual switch");
     }
 
     #[test]

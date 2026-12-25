@@ -214,7 +214,13 @@ impl VideoControl {
 
     /// Observes one `videoStats` message. Returns a codec request for the phone when the policy
     /// wants a different bitrate or capture size. `now` is a monotonic millisecond tick.
-    pub fn observe(&self, data: &Value, session: &SessionSnapshot, now: i64, controls_blocked: bool) -> Result<Option<QualityRequest>, TelemetryError> {
+    pub fn observe(
+        &self,
+        data: &Value,
+        session: &SessionSnapshot,
+        now: i64,
+        controls_blocked: bool,
+    ) -> Result<Option<QualityRequest>, TelemetryError> {
         if !session.is_live() || generation_of(data) != Some(session.generation) {
             return Ok(None);
         }
@@ -274,11 +280,8 @@ impl VideoControl {
         }
         let mode = adaptation.mode;
         let capture_matches = (w == mode.width && h == mode.height) || (h == mode.width && w == mode.height);
-        inner.actual.reason = if inner.rejected_quality {
-            "Automatic codec controls are unavailable on this phone.".into()
-        } else {
-            adaptation.message.clone()
-        };
+        inner.actual.reason =
+            if inner.rejected_quality { "Automatic codec controls are unavailable on this phone.".into() } else { adaptation.message.clone() };
         if !inner.offered_quality || inner.rejected_quality || controls_blocked {
             return Ok(None);
         }

@@ -170,11 +170,22 @@ The native and policy tests use generated video and synthetic metrics. They do n
 with a real meeting app, phone, network or second Windows user. See
 [BETA-VALIDATION](docs/BETA-VALIDATION.md) for the full procedure.
 
+### The Rust rewrite
+
+The Windows app is being rewritten in Rust as a single `Camber.exe` with a new Slint interface. It is
+wire-compatible with the Android app and uses the same Camber Camera DLL. See [pc/README.md](pc/README.md).
+
+```powershell
+cargo test --workspace
+cargo build --release -p camber-app
+```
+
 ### Repository layout
 
 | Path | Contents |
 | --- | --- |
 | `src/` | Windows host, desktop app (WinUI 3), tray and shared consent and quality policy |
+| `pc/` | Rust rewrite of the Windows app: policy, signaling host, video engine and Slint interface |
 | `native/` | C++ WebRTC receiver, image processing, reactions and the Media Foundation virtual camera |
 | `mobile/android/` | Kotlin and Compose app, Camera2 capture, physical orientation and gesture recognition |
 | `installer/` | Inno Setup installer, firewall rules and installer tests |

@@ -87,12 +87,8 @@ impl Store {
     pub fn add(&self, name: &str, platform: &str) -> Result<(Device, String)> {
         let mut token = [0u8; 32];
         rand::rng().fill_bytes(&mut token);
-        let device = Device {
-            id: uuid::Uuid::new_v4().simple().to_string(),
-            name: name.to_owned(),
-            platform: platform.to_owned(),
-            paired_at: Utc::now(),
-        };
+        let device =
+            Device { id: uuid::Uuid::new_v4().simple().to_string(), name: name.to_owned(), platform: platform.to_owned(), paired_at: Utc::now() };
         let record = StoredDevice {
             device: StoredDeviceRecord {
                 id: device.id.clone(),
@@ -131,7 +127,7 @@ impl Store {
                 paired_at: d.device.paired_at,
             })
             .collect();
-        list.sort_by(|a, b| b.paired_at.cmp(&a.paired_at));
+        list.sort_by_key(|d| std::cmp::Reverse(d.paired_at));
         list
     }
 

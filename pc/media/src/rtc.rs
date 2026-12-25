@@ -48,12 +48,7 @@ pub fn install_crypto() {
 }
 
 fn configure(ice_lite: bool) -> RtcConfig {
-    RtcConfig::new()
-        .set_ice_lite(ice_lite)
-        .clear_codecs()
-        .enable_h264(true)
-        .set_reordering_size_video(60)
-        .set_stats_interval(None)
+    RtcConfig::new().set_ice_lite(ice_lite).clear_codecs().enable_h264(true).set_reordering_size_video(60).set_stats_interval(None)
 }
 
 /// A running receive session. Dropping it closes the connection.
@@ -73,10 +68,10 @@ impl Receiver {
         for &address in addresses {
             let Ok(socket) = UdpSocket::bind(SocketAddr::new(address, 0)) else { continue };
             let local = socket.local_addr()?;
-            if let Ok(candidate) = Candidate::host(local, "udp") {
-                if rtc.add_local_candidate(candidate).is_some() {
-                    sockets.push(socket);
-                }
+            if let Ok(candidate) = Candidate::host(local, "udp")
+                && rtc.add_local_candidate(candidate).is_some()
+            {
+                sockets.push(socket);
             }
         }
         if sockets.is_empty() {
@@ -155,10 +150,10 @@ fn rotation(orientation: Option<str0m::rtp::VideoOrientation>) -> u32 {
 }
 
 fn request_keyframe(rtc: &mut Rtc, mid: Option<Mid>) {
-    if let Some(mid) = mid {
-        if let Some(mut writer) = rtc.writer(mid) {
-            let _ = writer.request_keyframe(None, KeyframeRequestKind::Pli);
-        }
+    if let Some(mid) = mid
+        && let Some(mut writer) = rtc.writer(mid)
+    {
+        let _ = writer.request_keyframe(None, KeyframeRequestKind::Pli);
     }
 }
 

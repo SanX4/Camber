@@ -22,7 +22,9 @@ use tokio_tungstenite::tungstenite::{Message, client::IntoClientRequest};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HLOCAL, INVALID_HANDLE_VALUE, LocalFree};
 use windows::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
-use windows::Win32::System::Memory::{CreateFileMappingW, FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile, PAGE_READWRITE, UnmapViewOfFile};
+use windows::Win32::System::Memory::{
+    CreateFileMappingW, FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile, PAGE_READWRITE, UnmapViewOfFile,
+};
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::core::HSTRING;
 
@@ -37,8 +39,19 @@ use camber_media::{EngineOptions, MediaEngine};
 struct Pinned(String);
 
 impl ServerCertVerifier for Pinned {
-    fn verify_server_cert(&self, end: &CertificateDer<'_>, _: &[CertificateDer<'_>], _: &ServerName<'_>, _: &[u8], _: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
-        if hex::encode_upper(Sha256::digest(end.as_ref())) == self.0 { Ok(ServerCertVerified::assertion()) } else { Err(rustls::Error::General("pin".into())) }
+    fn verify_server_cert(
+        &self,
+        end: &CertificateDer<'_>,
+        _: &[CertificateDer<'_>],
+        _: &ServerName<'_>,
+        _: &[u8],
+        _: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
+        if hex::encode_upper(Sha256::digest(end.as_ref())) == self.0 {
+            Ok(ServerCertVerified::assertion())
+        } else {
+            Err(rustls::Error::General("pin".into()))
+        }
     }
     fn verify_tls12_signature(&self, m: &[u8], c: &CertificateDer<'_>, d: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
         rustls::crypto::verify_tls12_signature(m, c, d, &rustls::crypto::aws_lc_rs::default_provider().signature_verification_algorithms)
@@ -66,8 +79,13 @@ impl CameraSource {
         // SAFETY: test-owned kernel objects; the descriptor is freed after use.
         unsafe {
             ConvertStringSecurityDescriptorToSecurityDescriptorW(&sddl, 1, &mut descriptor, None).unwrap();
-            let attributes = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: descriptor.0, bInheritHandle: false.into() };
-            let map = CreateFileMappingW(INVALID_HANDLE_VALUE, Some(&attributes), PAGE_READWRITE, 0, SHARED_BYTES as u32, &HSTRING::from(name)).unwrap();
+            let attributes = SECURITY_ATTRIBUTES {
+                nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+                lpSecurityDescriptor: descriptor.0,
+                bInheritHandle: false.into(),
+            };
+            let map =
+                CreateFileMappingW(INVALID_HANDLE_VALUE, Some(&attributes), PAGE_READWRITE, 0, SHARED_BYTES as u32, &HSTRING::from(name)).unwrap();
             let mutex = CreateMutexW(Some(&attributes), false, &HSTRING::from(format!("{name}.lock"))).unwrap();
             let _ = LocalFree(Some(HLOCAL(descriptor.0)));
             let view = MapViewOfFile(map, FILE_MAP_ALL_ACCESS, 0, 0, SHARED_BYTES);
@@ -203,7 +221,10 @@ async fn phone_video_reaches_camber_camera_and_stops_on_demand() {
     let qr = host.create_pairing(lan).unwrap();
     let mut stream = tls(port, &fingerprint).await;
     let body = json!({"version": 1, "secret": qr.secret, "name": "Software phone", "platform": "android"}).to_string();
-    let request = format!("POST /pair HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+    let request = format!(
+        "POST /pair HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
     stream.write_all(request.as_bytes()).await.unwrap();
     let mut response = Vec::new();
     let _ = stream.read_to_end(&mut response).await;
@@ -216,7 +237,11 @@ async fn phone_video_reaches_camber_camera_and_stops_on_demand() {
     request.headers_mut().insert("Authorization", format!("Bearer {token}").parse().unwrap());
     let (mut socket, _) = tokio_tungstenite::client_async(request, tls(port, &fingerprint).await).await.unwrap();
     let initial = receive(&mut socket, "state").await["state"]["generation"].as_i64().unwrap();
-    send(&mut socket, json!({"type": "capabilities", "sessionLease": true, "enhancementControls": true, "videoQuality": true, "gestureReactions": true})).await;
+    send(
+        &mut socket,
+        json!({"type": "capabilities", "sessionLease": true, "enhancementControls": true, "videoQuality": true, "gestureReactions": true}),
+    )
+    .await;
     send(&mut socket, json!({"type": "approve", "generation": initial})).await;
     let generation = receive(&mut socket, "approved").await["state"]["generation"].as_i64().unwrap();
 

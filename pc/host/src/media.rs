@@ -9,29 +9,66 @@ use serde_json::Value;
 #[derive(Clone, Debug, PartialEq)]
 pub enum MediaCommand {
     /// Consent for `generation` was granted: video for it may reach the Windows camera.
-    Permit { generation: i64 },
+    Permit {
+        generation: i64,
+    },
     /// Revoke output immediately. Frames of `generation` and older are discarded.
-    Stop { generation: i64 },
-    Offer { sdp: String, generation: i64 },
-    Candidate { candidate: String, sdp_mid: Option<String>, sdp_mline_index: Option<u32>, generation: i64 },
+    Stop {
+        generation: i64,
+    },
+    Offer {
+        sdp: String,
+        generation: i64,
+    },
+    Candidate {
+        candidate: String,
+        sdp_mid: Option<String>,
+        sdp_mline_index: Option<u32>,
+        generation: i64,
+    },
     Configure(Configuration),
-    Effects { enabled: bool, reduced_motion: bool },
-    Reaction { kind: ReactionKind, generation: i64 },
-    Enhance { mode: EnhancementMode, id: String, generation: i64 },
+    Effects {
+        enabled: bool,
+        reduced_motion: bool,
+    },
+    Reaction {
+        kind: ReactionKind,
+        generation: i64,
+    },
+    Enhance {
+        mode: EnhancementMode,
+        id: String,
+        generation: i64,
+    },
     /// Proof that the controlling engine is alive. Media stops publishing without it.
     Lease,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum MediaEvent {
-    Answer { sdp: String, generation: i64 },
-    Candidate { candidate: String, sdp_mid: String, sdp_mline_index: u32, generation: i64 },
-    Error { message: String },
+    Answer {
+        sdp: String,
+        generation: i64,
+    },
+    Candidate {
+        candidate: String,
+        sdp_mid: String,
+        sdp_mline_index: u32,
+        generation: i64,
+    },
+    Error {
+        message: String,
+    },
     /// A frame of `generation` reached the Windows camera.
-    Frame { generation: i64 },
+    Frame {
+        generation: i64,
+    },
     DecoderStats(Value),
     EnhancementState(Value),
-    OwnershipError { generation: i64, message: String },
+    OwnershipError {
+        generation: i64,
+        message: String,
+    },
     /// The pipeline ended and cannot recover without a restart.
     Stopped,
 }

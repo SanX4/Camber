@@ -17,9 +17,8 @@ use tokio::sync::{Notify, mpsc, watch};
 
 use camber_core::session::messages;
 use camber_core::{
-    Acknowledgment, CameraFacing, Command, Configuration, Device, EnhancementMode, PROTOCOL_VERSION, PairingPayload,
-    PairingService, PendingCommands, ReactionGate, ReactionKind, ReactionRequests, SessionController, SessionSnapshot,
-    VideoControl, VideoMode, VideoStatus, VisualSettings,
+    Acknowledgment, CameraFacing, Command, Configuration, Device, EnhancementMode, PROTOCOL_VERSION, PairingPayload, PairingService, PendingCommands,
+    ReactionGate, ReactionKind, ReactionRequests, SessionController, SessionSnapshot, VideoControl, VideoMode, VideoStatus, VisualSettings,
 };
 
 use crate::media::{Media, MediaCommand, MediaEvent};
@@ -47,7 +46,9 @@ pub struct HostConfig {
 impl HostConfig {
     pub fn from_environment() -> Self {
         let port = std::env::var("CAMBER_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(camber_core::PORT);
-        Self { data_dir: crate::store::default_root(), port, machine_name: machine_name(), loopback_only: false }
+        // CAMBER_LOOPBACK=1 keeps the listener on this PC only (development and demos).
+        let loopback_only = std::env::var("CAMBER_LOOPBACK").is_ok_and(|v| v == "1");
+        Self { data_dir: crate::store::default_root(), port, machine_name: machine_name(), loopback_only }
     }
 }
 
@@ -227,11 +228,11 @@ impl Host {
 
     fn send_phone(&self, message: Value) {
         let phone = self.phone.lock();
-        if let Some(link) = phone.as_ref() {
-            if link.outgoing.try_send(message.to_string()).is_err() {
-                // A phone that cannot keep up with control messages is disconnected, never buffered without bound.
-                link.abort.notify_one();
-            }
+        if let Some(link) = phone.as_ref()
+            && link.outgoing.try_send(message.to_string()).is_err()
+        {
+            // A phone that cannot keep up with control messages is disconnected, never buffered without bound.
+            link.abort.notify_one();
         }
     }
 
@@ -376,8 +377,7 @@ impl Host {
     fn trigger_reaction(&self, kind: Option<ReactionKind>, generation: i64, gesture: bool) -> bool {
         let Some(kind) = kind else { return false };
         let visuals = *self.visuals.lock();
-        let allowed = visuals.reactions_enabled
-            && (!gesture || (visuals.gestures_enabled && self.gesture_available.load(Ordering::Relaxed)));
+        let allowed = visuals.reactions_enabled && (!gesture || (visuals.gestures_enabled && self.gesture_available.load(Ordering::Relaxed)));
         if !self.reactions.try_trigger(&self.session.snapshot(), generation, allowed) {
             return false;
         }
@@ -412,10 +412,10 @@ impl Host {
             }
             "qualityResult" => self.video.acknowledge(message, &self.session.snapshot()),
             "setEnhancement" => {
-                if generation(message)? == self.session.generation() {
-                    if let Some(mode) = message.get("mode").and_then(parse_mode) {
-                        self.store_enhancement(mode).await?;
-                    }
+                if generation(message)? == self.session.generation()
+                    && let Some(mode) = message.get("mode").and_then(parse_mode)
+                {
+                    self.store_enhancement(mode).await?;
                 }
             }
             "capabilities" => {
@@ -435,11 +435,8 @@ impl Host {
                 let fresh = current && (request_id.is_none() || self.reaction_requests.accept(rid, reaction_generation));
                 let accepted = fresh && self.trigger_reaction(parse_reaction(message.get("reaction")), reaction_generation, true);
                 if request_id.is_some() {
-                    let text = if accepted {
-                        "Reaction accepted."
-                    } else {
-                        "Reaction not started. Check sharing, cooldown and hand-reaction settings."
-                    };
+                    let text =
+                        if accepted { "Reaction accepted." } else { "Reaction not started. Check sharing, cooldown and hand-reaction settings." };
                     self.send_phone(json!({
                         "type": "reactionResult", "id": rid, "generation": reaction_generation, "accepted": accepted, "message": text
                     }));

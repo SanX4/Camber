@@ -67,9 +67,7 @@ async fn pair(State(state): State<AppState>, body: Bytes) -> Response {
         return StatusCode::BAD_REQUEST.into_response();
     }
     match state.host.pair_phone(&secret, request.version, &name, &platform) {
-        Ok(Some((device, token))) => {
-            axum::Json(json!({"device": device, "token": token, "version": PROTOCOL_VERSION})).into_response()
-        }
+        Ok(Some((device, token))) => axum::Json(json!({"device": device, "token": token, "version": PROTOCOL_VERSION})).into_response(),
         Ok(None) => StatusCode::UNAUTHORIZED.into_response(),
         Err(error) => {
             tracing::error!("pairing could not be stored: {error:#}");
@@ -78,11 +76,7 @@ async fn pair(State(state): State<AppState>, body: Bytes) -> Response {
     }
 }
 
-async fn session(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    upgrade: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
-) -> Response {
+async fn session(State(state): State<AppState>, headers: HeaderMap, upgrade: Result<WebSocketUpgrade, WebSocketUpgradeRejection>) -> Response {
     let device = headers.get("X-Camber-Device").and_then(|v| v.to_str().ok()).unwrap_or_default().to_owned();
     let auth = headers.get("Authorization").and_then(|v| v.to_str().ok()).unwrap_or_default();
     let Some(token) = auth.strip_prefix("Bearer ") else { return StatusCode::UNAUTHORIZED.into_response() };
@@ -167,18 +161,16 @@ pub async fn bind(port: u16, loopback_only: bool) -> Result<TcpListener> {
         return Ok(TcpListener::bind(("127.0.0.1", port)).await?);
     }
     let socket = socket2::Socket::new(socket2::Domain::IPV6, socket2::Type::STREAM, Some(socket2::Protocol::TCP));
-    if let Ok(socket) = socket {
-        if socket.set_only_v6(false).is_ok() {
-            socket.set_nonblocking(true)?;
-            let address: SocketAddr = (Ipv6Addr::UNSPECIFIED, port).into();
-            if socket.bind(&address.into()).is_ok() && socket.listen(128).is_ok() {
-                return Ok(TcpListener::from_std(socket.into())?);
-            }
+    if let Ok(socket) = socket
+        && socket.set_only_v6(false).is_ok()
+    {
+        socket.set_nonblocking(true)?;
+        let address: SocketAddr = (Ipv6Addr::UNSPECIFIED, port).into();
+        if socket.bind(&address.into()).is_ok() && socket.listen(128).is_ok() {
+            return Ok(TcpListener::from_std(socket.into())?);
         }
     }
-    TcpListener::bind(("0.0.0.0", port))
-        .await
-        .with_context(|| format!("Port {port} is already in use. Close other copies of Camber and try again."))
+    TcpListener::bind(("0.0.0.0", port)).await.with_context(|| format!("Port {port} is already in use. Close other copies of Camber and try again."))
 }
 
 /// Serves TLS connections until the listener fails. At most 64 connections are handled at once.

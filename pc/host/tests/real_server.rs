@@ -43,7 +43,14 @@ impl Media for FakeMedia {
 struct Pinned(String);
 
 impl ServerCertVerifier for Pinned {
-    fn verify_server_cert(&self, end: &CertificateDer<'_>, _: &[CertificateDer<'_>], _: &ServerName<'_>, _: &[u8], _: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
+    fn verify_server_cert(
+        &self,
+        end: &CertificateDer<'_>,
+        _: &[CertificateDer<'_>],
+        _: &ServerName<'_>,
+        _: &[u8],
+        _: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
         if hex::encode_upper(Sha256::digest(end.as_ref())) == self.0 {
             Ok(ServerCertVerified::assertion())
         } else {
@@ -211,11 +218,9 @@ async fn session_authentication_and_single_socket() {
         other => panic!("second socket must be refused with 409, got {other:?}"),
     }
     h.host.revoke(&id).unwrap();
-    tokio::time::timeout(Duration::from_secs(5), async {
-        while let Some(Ok(_)) = first.next().await {}
-    })
-    .await
-    .expect("revoking the pairing closes the live socket");
+    tokio::time::timeout(Duration::from_secs(5), async { while let Some(Ok(_)) = first.next().await {} })
+        .await
+        .expect("revoking the pairing closes the live socket");
     assert!(connect(&h, &id, &token).await.is_err(), "revoked phone can no longer connect");
 }
 
@@ -246,7 +251,11 @@ async fn consent_configuration_presets_and_stop() {
     let error = receive(&mut socket, "error").await;
     assert!(error["message"].as_str().unwrap().contains("Update the phone app"), "Start requires a session lease");
 
-    send(&mut socket, json!({"type": "capabilities", "sessionLease": true, "enhancementControls": true, "videoQuality": true, "gestureReactions": true})).await;
+    send(
+        &mut socket,
+        json!({"type": "capabilities", "sessionLease": true, "enhancementControls": true, "videoQuality": true, "gestureReactions": true}),
+    )
+    .await;
     send(&mut socket, json!({"type": "approve", "generation": initial})).await;
     let approved = receive(&mut socket, "approved").await;
     let generation = approved["state"]["generation"].as_i64().unwrap();
@@ -257,8 +266,13 @@ async fn consent_configuration_presets_and_stop() {
     send(&mut socket, json!({"type": "selectCamera", "camera": desired, "generation": generation})).await;
     let command = receive(&mut socket, "configure").await["command"].clone();
     assert_eq!(command["type"], "configure");
-    assert_eq!(serde_json::to_value(h.host.snapshot().configuration.camera).unwrap(), original, "phone lens request waits for hardware acknowledgment");
-    send(&mut socket, json!({"type": "ack", "ack": {"id": command["id"], "ok": true, "generation": generation, "applied": command["payload"]}})).await;
+    assert_eq!(
+        serde_json::to_value(h.host.snapshot().configuration.camera).unwrap(),
+        original,
+        "phone lens request waits for hardware acknowledgment"
+    );
+    send(&mut socket, json!({"type": "ack", "ack": {"id": command["id"], "ok": true, "generation": generation, "applied": command["payload"]}}))
+        .await;
     send(&mut socket, json!({"type": "ping"})).await;
     receive(&mut socket, "pong").await;
     let expected = if desired == "front" { CameraFacing::Front } else { CameraFacing::Back };
@@ -274,7 +288,14 @@ async fn consent_configuration_presets_and_stop() {
     h.events.send(MediaEvent::Answer { sdp: "answer".into(), generation }).unwrap();
     let answer = receive(&mut socket, "answer").await;
     assert_eq!(answer["sdp"], "answer");
-    h.events.send(MediaEvent::Candidate { candidate: "candidate:1 1 udp 1 10.0.0.1 5000 typ host".into(), sdp_mid: "0".into(), sdp_mline_index: 0, generation }).unwrap();
+    h.events
+        .send(MediaEvent::Candidate {
+            candidate: "candidate:1 1 udp 1 10.0.0.1 5000 typ host".into(),
+            sdp_mid: "0".into(),
+            sdp_mline_index: 0,
+            generation,
+        })
+        .unwrap();
     let candidate = receive(&mut socket, "candidate").await;
     assert_eq!(candidate["sdpMid"], "0");
     assert_eq!(candidate["sdpMLineIndex"], 0);
@@ -307,7 +328,9 @@ async fn consent_configuration_presets_and_stop() {
     let (enhance_id, enhance_generation, mode) = enhance.expect("preset reaches media");
     assert_eq!(mode, EnhancementMode::Natural);
     h.events
-        .send(MediaEvent::EnhancementState(json!({"generation": enhance_generation, "id": enhance_id, "requested": 1, "applied": 1, "reason": "Applied", "processingMs": 1.0})))
+        .send(MediaEvent::EnhancementState(
+            json!({"generation": enhance_generation, "id": enhance_id, "requested": 1, "applied": 1, "reason": "Applied", "processingMs": 1.0}),
+        ))
         .unwrap();
     let confirmed = loop {
         let video = receive(&mut socket, "videoSettings").await;
@@ -317,10 +340,7 @@ async fn consent_configuration_presets_and_stop() {
     };
     assert_eq!(confirmed["reason"], "Applied", "engine confirmation reaches the phone");
 
-    h.host
-        .set_visuals(VisualSettings { reduced_motion: true, ..VisualSettings::default() })
-        .await
-        .unwrap();
+    h.host.set_visuals(VisualSettings { reduced_motion: true, ..VisualSettings::default() }).await.unwrap();
     assert_eq!(h.host.status().visuals.enhancement, EnhancementMode::Natural, "visual update preserves separately selected preset");
     assert!(h.host.status().visuals.reduced_motion);
 

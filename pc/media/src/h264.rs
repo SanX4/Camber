@@ -171,10 +171,10 @@ impl Decoder {
                         self.width = self.stride;
                         self.height = self.rows;
                     }
-                    if let Ok(stride) = candidate.GetUINT32(&MF_MT_DEFAULT_STRIDE) {
-                        if stride as i32 > 0 {
-                            self.stride = stride;
-                        }
+                    if let Ok(stride) = candidate.GetUINT32(&MF_MT_DEFAULT_STRIDE)
+                        && stride as i32 > 0
+                    {
+                        self.stride = stride;
                     }
                     let mut aperture = MFVideoArea::default();
                     let bytes = std::slice::from_raw_parts_mut((&mut aperture as *mut MFVideoArea).cast::<u8>(), size_of::<MFVideoArea>());

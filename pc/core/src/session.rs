@@ -233,10 +233,7 @@ impl SessionController {
         let Some(config) = ack.applied.filter(|_| ack.ok && ack.generation == s.generation && !s.privacy_blocked) else {
             return Ok(s.clone());
         };
-        if !config.capture.is_launch_mode()
-            || config.output != s.configuration.output
-            || !matches!(config.rotation, 0 | 90 | 180 | 270)
-        {
+        if !config.capture.is_launch_mode() || config.output != s.configuration.output || !matches!(config.rotation, 0 | 90 | 180 | 270) {
             return Err(SessionError::Invalid("Invalid applied configuration."));
         }
         s.configuration = config;

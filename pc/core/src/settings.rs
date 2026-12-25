@@ -85,7 +85,8 @@ mod tests {
 
     #[test]
     fn previous_settings_file_loads() {
-        let json = r#"{"OutputMirror":true,"PreviewMirror":false,"ReactionsEnabled":false,"GesturesEnabled":true,"ReducedMotion":true,"Enhancement":2}"#;
+        let json =
+            r#"{"OutputMirror":true,"PreviewMirror":false,"ReactionsEnabled":false,"GesturesEnabled":true,"ReducedMotion":true,"Enhancement":2}"#;
         let v: VisualSettings = serde_json::from_str(json).unwrap();
         assert!(v.output_mirror && !v.reactions_enabled && v.reduced_motion);
         assert_eq!(v.enhancement, EnhancementMode::LowLight);

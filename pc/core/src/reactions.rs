@@ -22,16 +22,8 @@ pub enum ReactionKind {
 }
 
 impl ReactionKind {
-    pub const ALL: [Self; 8] = [
-        Self::ThumbsUp,
-        Self::ThumbsDown,
-        Self::Hearts,
-        Self::Balloons,
-        Self::Confetti,
-        Self::Fireworks,
-        Self::Rain,
-        Self::Lasers,
-    ];
+    pub const ALL: [Self; 8] =
+        [Self::ThumbsUp, Self::ThumbsDown, Self::Hearts, Self::Balloons, Self::Confetti, Self::Fireworks, Self::Rain, Self::Lasers];
 
     /// Case-insensitive, matching the protocol's camelCase reaction names.
     pub fn from_name(name: &str) -> Option<Self> {

@@ -18,8 +18,8 @@ use windows::Win32::Media::MediaFoundation::{
 };
 use windows::Win32::Security::Authorization::{ConvertSidToStringSidW, ConvertStringSidToSidW, GetSecurityInfo, SE_KERNEL_OBJECT};
 use windows::Win32::Security::{
-    ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, EqualSid, GetAce, GetTokenInformation, IsValidSid,
-    OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, TOKEN_QUERY, TOKEN_USER, TokenUser,
+    ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, EqualSid, GetAce, GetTokenInformation, IsValidSid, OWNER_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, PSID, TOKEN_QUERY, TOKEN_USER, TokenUser,
 };
 use windows::Win32::System::Memory::{FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile, OpenFileMappingW, UnmapViewOfFile};
 use windows::Win32::System::SystemInformation::GetTickCount64;
@@ -156,8 +156,7 @@ impl Drop for OwnedSid {
 /// Existing named objects keep the ACL of whoever created them. Before mapping any pixels, verify
 /// that only this user, SYSTEM or LOCAL SERVICE own or can open the object.
 pub fn restricted_object(object: HANDLE, owner_sid: &str) -> bool {
-    let (Some(user), Some(system), Some(service)) = (OwnedSid::parse(owner_sid), OwnedSid::parse("S-1-5-18"), OwnedSid::parse("S-1-5-19"))
-    else {
+    let (Some(user), Some(system), Some(service)) = (OwnedSid::parse(owner_sid), OwnedSid::parse("S-1-5-18"), OwnedSid::parse("S-1-5-19")) else {
         return false;
     };
     // SAFETY: GetSecurityInfo returns pointers into `descriptor`, which is freed before returning.
@@ -423,10 +422,10 @@ pub fn camera_source_installed() -> bool {
 mod tests {
     use super::*;
     use windows::Win32::Foundation::INVALID_HANDLE_VALUE;
+    use windows::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
     use windows::Win32::Security::SECURITY_ATTRIBUTES;
     use windows::Win32::System::Memory::{CreateFileMappingW, PAGE_READWRITE};
     use windows::Win32::System::Threading::CreateMutexW;
-    use windows::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
 
     #[test]
     fn proof_digest_is_sha256_of_a_nonzero_token() {
@@ -455,8 +454,13 @@ mod tests {
         // SAFETY: creating test-owned kernel objects with an explicit descriptor, freed below.
         let (map, mutex) = unsafe {
             ConvertStringSecurityDescriptorToSecurityDescriptorW(&sddl, 1, &mut descriptor, None).unwrap();
-            let attributes = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: descriptor.0, bInheritHandle: false.into() };
-            let map = CreateFileMappingW(INVALID_HANDLE_VALUE, Some(&attributes), PAGE_READWRITE, 0, SHARED_BYTES as u32, &HSTRING::from(&name)).unwrap();
+            let attributes = SECURITY_ATTRIBUTES {
+                nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+                lpSecurityDescriptor: descriptor.0,
+                bInheritHandle: false.into(),
+            };
+            let map =
+                CreateFileMappingW(INVALID_HANDLE_VALUE, Some(&attributes), PAGE_READWRITE, 0, SHARED_BYTES as u32, &HSTRING::from(&name)).unwrap();
             let mutex = CreateMutexW(Some(&attributes), false, &HSTRING::from(format!("{name}.lock"))).unwrap();
             let _ = LocalFree(Some(HLOCAL(descriptor.0)));
             (map, mutex)

@@ -4,7 +4,7 @@ use rand::RngCore;
 use sha2::{Digest, Sha256};
 
 use crate::clock::{self, SharedClock};
-use crate::protocol::{PairingPayload, PROTOCOL_VERSION};
+use crate::protocol::{PROTOCOL_VERSION, PairingPayload};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PairingError {

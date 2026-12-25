@@ -174,7 +174,15 @@ mod tests {
     use super::*;
 
     fn stages(capture: f64, encode: f64, rtt: f64, decode: f64, loss: f64, fps: f64) -> StageMetrics {
-        StageMetrics { capture_ms: capture, encode_ms: encode, network_rtt_ms: rtt, decode_ms: decode, loss_ratio: loss, unique_fps: fps, thermal_limited: false }
+        StageMetrics {
+            capture_ms: capture,
+            encode_ms: encode,
+            network_rtt_ms: rtt,
+            decode_ms: decode,
+            loss_ratio: loss,
+            unique_fps: fps,
+            thermal_limited: false,
+        }
     }
 
     fn sample() -> QualitySample {

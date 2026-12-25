@@ -273,10 +273,10 @@ fn control_loop(
         match message {
             Control::Exit => break,
             Control::Keyframe { generation } => {
-                if let Some((g, session)) = &receiver {
-                    if *g == generation {
-                        session.request_keyframe();
-                    }
+                if let Some((g, session)) = &receiver
+                    && *g == generation
+                {
+                    session.request_keyframe();
                 }
             }
             Control::Rtc { generation, event } => match event {
@@ -353,10 +353,10 @@ fn control_loop(
                     }
                 }
                 MediaCommand::Candidate { candidate, generation, .. } => {
-                    if let Some((g, session)) = &receiver {
-                        if *g == generation {
-                            session.add_candidate(&candidate);
-                        }
+                    if let Some((g, session)) = &receiver
+                        && *g == generation
+                    {
+                        session.add_candidate(&candidate);
                     }
                 }
                 MediaCommand::Configure(configuration) => {
