@@ -1,0 +1,49 @@
+[package]
+name = "camber-media"
+description = "Camber's video engine: WebRTC receive, H.264 decoding, image processing and the Windows camera handoff."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+camber-core.workspace = true
+camber-host.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+rand.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+parking_lot.workspace = true
+anyhow = "1"
+str0m = "0.26"
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
+rayon = "1"
+
+[dependencies.windows]
+workspace = true
+features = [
+    "Win32_Foundation",
+    "Win32_Media_MediaFoundation",
+    "Win32_Media_KernelStreaming",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Com",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+]
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+tokio-tungstenite = { version = "0.28", default-features = false, features = ["connect", "handshake", "rustls-tls-native-roots"] }
+rustls = "0.23"
+tokio-rustls = "0.26"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+uuid.workspace = true
+hex.workspace = true
+str0m = "0.26"

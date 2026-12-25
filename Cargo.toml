@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["pc/core", "pc/host"]
+members = ["pc/core", "pc/host", "pc/media"]
 
 [workspace.package]
 version = "0.10.0-dev.1"
