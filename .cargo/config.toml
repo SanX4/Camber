@@ -1,0 +1,4 @@
+# Link the C runtime into Camber.exe. Setup runs Camber.exe to check for running copies before it
+# installs the Visual C++ runtime, so the app must start on a PC that does not have it yet.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

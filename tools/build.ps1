@@ -1,6 +1,13 @@
 [CmdletBinding()]
-param([switch]$Native,[switch]$LocalCompiler,[switch]$Installer,[switch]$ReleasePackage)
+param([switch]$Native,[switch]$LocalCompiler,[switch]$Installer,[switch]$ReleasePackage,[switch]$Rust)
 $ErrorActionPreference='Stop'
+# -Rust packages Camber.exe and the camera source instead of the C# apps; it always builds the native camera.
+if($Rust){
+    $forward=@{}
+    foreach($name in @('LocalCompiler','Installer','ReleasePackage')){if($PSBoundParameters.ContainsKey($name)){$forward[$name]=$PSBoundParameters[$name]}}
+    & "$PSScriptRoot/build-rust.ps1" @forward
+    return
+}
 . "$PSScriptRoot/build-context.ps1"
 Set-Location $CamberProjectRoot
 $dotnet=Join-Path $CamberProjectRoot '.tools/dotnet/dotnet.exe'
