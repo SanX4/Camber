@@ -43,9 +43,9 @@ pub fn summarize(status: &HostStatus, server_error: Option<&str>) -> Summary {
         _ if live => summary("Connecting video…", "Your phone approved sharing. The picture appears in a moment.", "CONNECTING", 2),
         // Say why sharing ended (Windows locked, stopped on the phone, ...) until the phone starts again.
         SessionPhase::Stopped | SessionPhase::Interrupted | SessionPhase::Error if connected && !state.message.is_empty() => {
-            summary("Sharing stopped.", &state.message, "READY", 0)
+            summary("Sharing stopped.", &state.message, "READY", 4)
         }
-        _ if connected => summary("Your phone is ready.", "Tap Start sharing in Camber on your phone. Keep the app open.", "READY", 0),
+        _ if connected => summary("Your phone is ready.", "Tap Start sharing in Camber on your phone. Keep the app open.", "READY", 4),
         SessionPhase::Stopped | SessionPhase::Interrupted | SessionPhase::Error if !state.message.is_empty() => {
             summary("Your camera stays yours.", &state.message, "CAMERA OFF", 0)
         }

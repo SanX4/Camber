@@ -3,34 +3,41 @@
 export global Theme {
     in property <bool> reduce-motion: false;
 
-    out property <color> bg: #0b1110;
-    out property <color> sidebar: #0e1614;
-    out property <color> surface: #131c1a;
-    out property <color> surface-2: #19241f;
-    out property <color> surface-3: #213029;
-    out property <color> border: #24312d;
-    out property <color> border-strong: #33443e;
+    // Warm graphite, lightest last. Each step is a separate layer: page, sidebar, card, control.
+    out property <color> bg: #0e0d0c;
+    out property <color> sidebar: #121110;
+    out property <color> surface: #181715;
+    out property <color> surface-2: #201e1b;
+    out property <color> surface-3: #2a2724;
+    out property <color> hover: #1c1a18;
+    out property <color> border: #272522;
+    out property <color> border-strong: #3a3632;
+    out property <color> media: #0a0908;
 
-    out property <color> text: #eef5f2;
-    out property <color> text-2: #a7b7b1;
-    out property <color> text-3: #7f918a;
+    out property <color> text: #f5f2ed;
+    out property <color> text-2: #b8b1a7;
+    out property <color> text-3: #8a8378;
 
-    // Brand teal #22695D, lifted for contrast on dark surfaces.
-    out property <color> accent: #45b8a0;
-    out property <color> accent-hover: #56c7ae;
-    out property <color> accent-pressed: #3aa38d;
-    out property <color> accent-strong: #22695d;
-    out property <color> accent-soft: #15332d;
-    out property <color> accent-line: #2a6356;
-    out property <color> on-accent: #04130f;
-    out property <color> mint: #d9eee5;
+    // Champagne: the one accent. Used for selection, primary actions and the mark, nothing else.
+    out property <color> accent: #d4b483;
+    out property <color> accent-hover: #e0c296;
+    out property <color> accent-pressed: #c2a172;
+    out property <color> accent-strong: #8c6e43;
+    out property <color> accent-soft: #2a2419;
+    out property <color> accent-line: #54452e;
+    out property <color> on-accent: #1b150c;
+    out property <color> brand-tile: #f1e6d3;
 
-    out property <color> live: #3ddc97;
-    out property <color> live-soft: #12382a;
-    out property <color> warn: #f2bd57;
-    out property <color> warn-soft: #33290f;
-    out property <color> danger: #f07470;
-    out property <color> danger-soft: #3a1919;
+    // On air: warm coral, so "live" never reads as an error or as the accent.
+    out property <color> live: #ff7a66;
+    out property <color> live-soft: #3a1e19;
+    out property <color> live-line: #6a3128;
+    out property <color> warn: #f0a04b;
+    out property <color> warn-soft: #36260f;
+    out property <color> danger: #f26d6d;
+    out property <color> danger-soft: #3a1a1a;
+    out property <color> danger-hover: #451d1d;
+    out property <color> danger-pressed: #4f2020;
 
     out property <duration> fast: reduce-motion ? 0ms : 140ms;
     out property <duration> normal: reduce-motion ? 0ms : 220ms;
@@ -38,6 +45,8 @@ export global Theme {
 
     out property <length> radius: 14px;
     out property <length> radius-small: 10px;
+    out property <length> page-pad: 36px;
+    out property <length> column: 880px;
 }
 
 // Line icons on a 24-unit grid.
