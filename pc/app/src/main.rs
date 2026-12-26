@@ -343,13 +343,20 @@ fn main() -> anyhow::Result<()> {
     let server_error = runtime.block_on(camber_host::start(host.clone(), events_rx)).err().map(|e| format!("{e:#}"));
 
     let boundary_host = host.clone();
-    system::watch_privacy_boundary(move |reason| {
-        if boundary_host.snapshot().approved {
-            boundary_host.privacy_boundary(reason);
+    let ui = AppWindow::new()?;
+    let session_window = ui.as_weak();
+    system::watch_session(move |event| match event {
+        system::SessionEvent::Boundary(reason) => {
+            if boundary_host.snapshot().approved {
+                boundary_host.privacy_boundary(reason);
+            }
+        }
+        // Without this the window keeps showing what it last drew before the lock (a live
+        // preview, say) until something else changes.
+        system::SessionEvent::Returned => {
+            let _ = session_window.upgrade_in_event_loop(|ui| ui.window().request_redraw());
         }
     });
-
-    let ui = AppWindow::new()?;
     ui.set_app_icon(art::icon_image(64));
     ui.global::<AppState>().set_version(env!("CARGO_PKG_VERSION").into());
 
