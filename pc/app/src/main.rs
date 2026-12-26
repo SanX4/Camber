@@ -7,6 +7,7 @@ slint::include_modules!();
 
 mod art;
 mod bridge;
+mod graphics;
 mod system;
 
 use std::cell::RefCell;
@@ -339,6 +340,7 @@ fn main() -> anyhow::Result<()> {
         std::process::exit(code);
     }
     let Some(_instance) = system::claim_instance() else { return Ok(()) };
+    graphics::choose_renderer();
     let background = std::env::args().any(|a| a == "--background");
 
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).thread_name("camber-host").enable_all().build()?;
