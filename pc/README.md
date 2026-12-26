@@ -20,7 +20,10 @@ cargo build --release -p camber-app
 ./target/release/Camber.exe
 ```
 
-Pass `--background` to start in the tray. Closing the window keeps Camber ready in the tray; **Quit
+Pass `--background` to start in the tray. Setup and the uninstaller use three more switches, which
+open no window: `--shutdown` asks this session's Camber to quit (it declines while sharing),
+`--check-running` exits 20 if Camber runs on any Windows account, and `--remove-camera` removes this
+user's Camber Camera device. Closing the window keeps Camber ready in the tray; **Quit
 Camber** in the tray menu stops sharing and exits.
 
 ### Environment switches for development
@@ -58,8 +61,9 @@ and an end-to-end run in which a software phone pairs, streams H.264 over WebRTC
   Devices, Reactions, Settings and About pages, tray icon, Public-network warning).
 - **Still to test with a real phone:** pairing by QR, live video into a meeting app, lens and
   quality switching, reactions and gestures, and the lock and sign-out cutoffs.
-- **Not yet packaged:** `installer/Camber.iss` still ships the earlier C# build. The Rust build
-  needs an installer that registers the camera DLL and adds the firewall rules for `Camber.exe`
-  (TCP 47771 and UDP, Private networks, local subnet only).
+- **Packaging:** `installer/CamberRust.iss` builds Setup for `Camber.exe` and the camera DLL
+  (`./tools/build-rust.ps1 -LocalCompiler -Installer`); see `installer/README.md`. It has been
+  built, not yet installed: install, upgrade from the C# build and uninstall still need a test
+  on a disposable Windows PC.
 - While an installed copy of Camber is running, it owns port 47771 and the virtual camera. Quit it
   before testing this build with a phone.

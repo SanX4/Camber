@@ -402,6 +402,27 @@ impl Drop for VirtualCamera {
     }
 }
 
+/// Removes this Windows user's "Camber Camera" device. Its registration has System lifetime, so it
+/// outlives Camber; the uninstaller runs this (`Camber.exe --remove-camera`) before it unregisters
+/// the camera source.
+pub fn remove_registration() -> Result<()> {
+    let _media_foundation = crate::h264::MfThread::enter()?;
+    // SAFETY: COM calls on an interface created and released within this call.
+    unsafe {
+        let camera = MFCreateVirtualCamera(
+            MFVirtualCameraType_SoftwareCameraSource,
+            MFVirtualCameraLifetime_System,
+            MFVirtualCameraAccess_CurrentUser,
+            &HSTRING::from(CAMERA_NAME),
+            &HSTRING::from(CAMERA_CLSID),
+            None,
+        )
+        .context("Windows could not open Camber Camera")?;
+        camera.Remove().context("Windows could not remove Camber Camera")?;
+    }
+    Ok(())
+}
+
 /// True when the installer registered the camera source DLL.
 pub fn camera_source_installed() -> bool {
     use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, KEY_READ, RegCloseKey, RegOpenKeyExW};
