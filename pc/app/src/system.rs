@@ -69,35 +69,58 @@ pub fn style_title_bar(hwnd: isize) {
     }
 }
 
-type Boundary = Box<dyn Fn(&'static str) + Send + Sync>;
-static BOUNDARY: OnceLock<Boundary> = OnceLock::new();
+/// What the session monitor reports.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SessionEvent {
+    /// Sharing must stop now, with this reason.
+    Boundary(&'static str),
+    /// The user is back (unlock, reconnect or wake). Windows discards what was drawn while the
+    /// session was away, so windows must paint again.
+    Returned,
+}
 
+type Monitor = Box<dyn Fn(SessionEvent) + Send + Sync>;
+static MONITOR: OnceLock<Monitor> = OnceLock::new();
+
+const WTS_CONSOLE_CONNECT: usize = 0x1;
 const WTS_CONSOLE_DISCONNECT: usize = 0x2;
+const WTS_REMOTE_CONNECT: usize = 0x3;
 const WTS_REMOTE_DISCONNECT: usize = 0x4;
 const WTS_SESSION_LOGOFF: usize = 0x6;
 const WTS_SESSION_LOCK: usize = 0x7;
+const WTS_SESSION_UNLOCK: usize = 0x8;
+const PBT_APMRESUMESUSPEND: usize = 0x7;
+const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 
 pub const LOCKED: &str = "Windows locked or suspended. Start again on your phone.";
 
-extern "system" fn monitor_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    let reason = match message {
-        WM_WTSSESSION_CHANGE if matches!(wparam.0, WTS_SESSION_LOCK | WTS_SESSION_LOGOFF | WTS_CONSOLE_DISCONNECT | WTS_REMOTE_DISCONNECT) => {
-            Some(LOCKED)
-        }
-        WM_POWERBROADCAST if wparam.0 == PBT_APMSUSPEND as usize => Some(LOCKED),
-        WM_ENDSESSION if wparam.0 != 0 => Some("Windows is signing out. Camber stopped sharing."),
+/// Maps a window message to what it means for sharing, if anything.
+fn classify(message: u32, wparam: usize) -> Option<SessionEvent> {
+    match message {
+        WM_WTSSESSION_CHANGE => match wparam {
+            WTS_SESSION_LOCK | WTS_SESSION_LOGOFF | WTS_CONSOLE_DISCONNECT | WTS_REMOTE_DISCONNECT => Some(SessionEvent::Boundary(LOCKED)),
+            WTS_SESSION_UNLOCK | WTS_CONSOLE_CONNECT | WTS_REMOTE_CONNECT => Some(SessionEvent::Returned),
+            _ => None,
+        },
+        WM_POWERBROADCAST if wparam == PBT_APMSUSPEND as usize => Some(SessionEvent::Boundary(LOCKED)),
+        WM_POWERBROADCAST if matches!(wparam, PBT_APMRESUMESUSPEND | PBT_APMRESUMEAUTOMATIC) => Some(SessionEvent::Returned),
+        WM_ENDSESSION if wparam != 0 => Some(SessionEvent::Boundary("Windows is signing out. Camber stopped sharing.")),
         _ => None,
-    };
-    if let (Some(reason), Some(boundary)) = (reason, BOUNDARY.get()) {
-        boundary(reason);
+    }
+}
+
+extern "system" fn monitor_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if let (Some(event), Some(monitor)) = (classify(message, wparam.0), MONITOR.get()) {
+        monitor(event);
     }
     // SAFETY: default handling for everything else.
     unsafe { DefWindowProcW(hwnd, message, wparam, lparam) }
 }
 
-/// Runs `boundary` on lock, sign-out, remote disconnect, shutdown and sleep.
-pub fn watch_privacy_boundary(boundary: impl Fn(&'static str) + Send + Sync + 'static) {
-    if BOUNDARY.set(Box::new(boundary)).is_err() {
+/// Reports lock, sign-out, remote disconnect, shutdown and sleep as boundaries, and unlock,
+/// reconnect and wake as the user returning.
+pub fn watch_session(monitor: impl Fn(SessionEvent) + Send + Sync + 'static) {
+    if MONITOR.set(Box::new(monitor)).is_err() {
         return;
     }
     std::thread::Builder::new()
@@ -138,4 +161,23 @@ pub fn watch_privacy_boundary(boundary: impl Fn(&'static str) + Send + Sync + 's
             }
         })
         .ok();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lock_and_sleep_stop_sharing_and_coming_back_repaints() {
+        assert_eq!(classify(WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK), Some(SessionEvent::Boundary(LOCKED)));
+        assert_eq!(classify(WM_WTSSESSION_CHANGE, WTS_REMOTE_DISCONNECT), Some(SessionEvent::Boundary(LOCKED)));
+        assert_eq!(classify(WM_POWERBROADCAST, PBT_APMSUSPEND as usize), Some(SessionEvent::Boundary(LOCKED)));
+        assert!(matches!(classify(WM_ENDSESSION, 1), Some(SessionEvent::Boundary(_))));
+        assert_eq!(classify(WM_ENDSESSION, 0), None);
+        for back in [WTS_SESSION_UNLOCK, WTS_CONSOLE_CONNECT, WTS_REMOTE_CONNECT] {
+            assert_eq!(classify(WM_WTSSESSION_CHANGE, back), Some(SessionEvent::Returned));
+        }
+        assert_eq!(classify(WM_POWERBROADCAST, PBT_APMRESUMEAUTOMATIC), Some(SessionEvent::Returned));
+        assert_eq!(classify(WM_WTSSESSION_CHANGE, 0x5), None, "a logon is neither");
+    }
 }
