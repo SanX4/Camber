@@ -174,17 +174,19 @@ begin
   end;
 end;
 
+// SuppressibleMsgBox, because a silent uninstall (/SUPPRESSMSGBOXES) must end with its refusal
+// instead of waiting on a message nobody sees, as it would under SYSTEM or a deployment tool.
 function InitializeUninstall(): Boolean;
 var Camber: String;
 begin
   Result := False;
   Camber := ExpandConstant('{app}\Camber.exe');
   if not FileExists(Camber) then begin
-    MsgBox('Camber cannot verify running sessions. Close Camber on all accounts and repair this installation before uninstalling.', mbError, MB_OK);
+    SuppressibleMsgBox('Camber cannot verify running sessions. Close Camber on all accounts and repair this installation before uninstalling.', mbError, MB_OK, IDOK);
     exit;
   end;
   if not CamberClosed(Camber) then begin
-    MsgBox('Stop sharing and quit Camber on all Windows accounts before uninstalling. Uninstall never interrupts an active camera session.', mbInformation, MB_OK);
+    SuppressibleMsgBox('Stop sharing and quit Camber on all Windows accounts before uninstalling. Uninstall never interrupts an active camera session.', mbInformation, MB_OK, IDOK);
     exit;
   end;
   Result := True;
