@@ -1,0 +1,974 @@
+import { ScrollView, AboutSlint } from "std-widgets.slint";
+import { Theme, Icons, Glyphs } from "theme.slint";
+import { Icon, Glyph, Logo, Button, Toggle, Segmented, Card, SectionTitle, Heading, SettingRow, Divider, StatusPill, Banner, ProgressBar, NavItem, Page, PageColumn } from "components.slint";
+
+export { Theme }
+
+export struct AddressItem {
+    title: string,
+    detail: string,
+    wifi: bool,
+    warning: bool,
+}
+
+export struct DeviceItem {
+    id: string,
+    name: string,
+    detail: string,
+    connected: bool,
+}
+
+export struct ReactionItem {
+    id: string,
+    label: string,
+}
+
+export global AppState {
+    in-out property <int> page: 0;
+
+    // Session
+    in property <string> headline: "A better view starts here.";
+    in property <string> detail: "Connect your phone, then choose Camber Camera in your meeting app.";
+    in property <string> badge: "CAMERA OFF";
+    in property <int> tone: 0;
+    in property <bool> live;
+    in property <bool> streaming;
+    in property <bool> paused;
+    in property <bool> phone-connected;
+    in property <bool> has-devices;
+    in property <bool> engine-ok: true;
+    in property <string> engine-status;
+    in property <bool> camera-in-use;
+    in property <string> phone-name;
+
+    // Preview
+    in property <image> preview;
+    in property <bool> has-preview;
+
+    // Video
+    in property <string> resolution: "—";
+    in property <string> framerate: "—";
+    in property <string> bitrate: "—";
+    in property <string> latency: "—";
+    in property <int> enhancement;
+    in property <string> enhancement-note: "No additional image filters.";
+    in property <int> lens;
+    in property <int> quality;
+    in property <bool> configuring;
+
+    // Preferences
+    in property <bool> output-mirror;
+    in property <bool> preview-mirror;
+    in property <bool> reactions-enabled: true;
+    in property <bool> gestures-enabled: true;
+    in property <bool> gesture-available;
+    in property <bool> reduced-motion;
+
+    // Connect
+    in property <[AddressItem]> addresses;
+    in property <int> address-index;
+    in property <image> qr;
+    in property <bool> has-qr;
+    in property <string> qr-expiry;
+    in property <float> qr-progress;
+    in property <string> pairing-error;
+
+    // Devices
+    in property <[DeviceItem]> devices;
+
+    // Reactions
+    in property <[ReactionItem]> reactions: [
+        { id: "hearts", label: "Hearts" }, { id: "thumbsUp", label: "Thumbs up" },
+        { id: "thumbsDown", label: "Thumbs down" }, { id: "balloons", label: "Balloons" },
+        { id: "confetti", label: "Confetti" }, { id: "fireworks", label: "Fireworks" },
+        { id: "rain", label: "Rain" }, { id: "lasers", label: "Lasers" },
+    ];
+    in property <float> reaction-cooldown;
+    in property <string> last-reaction;
+
+    // Toast
+    in property <string> toast;
+    in property <bool> toast-visible;
+    in property <bool> toast-error;
+
+    // About
+    in property <string> version;
+    in property <string> port;
+    in property <string> fingerprint;
+
+    callback navigate(int);
+    callback refresh-pairing();
+    callback select-address(int);
+    callback revoke(string);
+    callback stop-sharing();
+    callback pause();
+    callback request-resume();
+    callback set-lens(int);
+    callback set-quality(int);
+    callback set-enhancement(int);
+    callback set-preference(string, bool);
+    callback react(string);
+}
+
+component Sidebar inherits Rectangle {
+    background: Theme.sidebar;
+    width: 236px;
+    property <[{ title: string, icon: string }]> items: [
+        { title: "Camera", icon: Icons.camera },
+        { title: "Connect", icon: Icons.qr },
+        { title: "Devices", icon: Icons.phone },
+        { title: "Reactions", icon: Icons.sparkles },
+        { title: "Settings", icon: Icons.sliders },
+        { title: "About", icon: Icons.info },
+    ];
+
+    Rectangle {
+        x: parent.width - 1px;
+        width: 1px;
+        background: Theme.border;
+    }
+
+    VerticalLayout {
+        padding: 16px;
+        padding-top: 22px;
+        spacing: 4px;
+
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-bottom: 22px;
+            spacing: 12px;
+            alignment: start;
+            Logo { size: 30px; tint: Theme.accent; }
+            VerticalLayout {
+                alignment: center;
+                spacing: 1px;
+                Text { text: "Camber"; color: Theme.text; font-size: 18px; font-weight: 700; }
+                Text { text: "Your phone. A better camera."; color: Theme.text-3; font-size: 11px; }
+            }
+        }
+
+        Rectangle {
+            height: root.items.length * 46px;
+            // Selection indicator slides between items.
+            Rectangle {
+                x: 0;
+                y: AppState.page * 46px + 12px;
+                width: 3px;
+                height: 18px;
+                border-radius: 2px;
+                background: Theme.accent;
+                animate y { duration: Theme.normal; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+            }
+            for item[index] in root.items: NavItem {
+                x: 8px;
+                y: index * 46px;
+                width: parent.width - 8px;
+                text: item.title;
+                icon: item.icon;
+                selected: AppState.page == index;
+                clicked => { AppState.navigate(index); }
+            }
+        }
+
+        Rectangle { vertical-stretch: 1; }
+
+        // Session summary
+        Rectangle {
+            border-radius: Theme.radius-small;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            height: summary.preferred-height;
+            summary := VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                StatusPill { text: AppState.badge; tone: AppState.tone; }
+                Text {
+                    text: AppState.phone-connected ? AppState.phone-name + " connected" : AppState.has-devices ? "Phone not connected" : "No phone paired yet";
+                    color: Theme.text-2;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                if AppState.camera-in-use: HorizontalLayout {
+                    spacing: 6px;
+                    Icon { data: Icons.monitor; tint: Theme.live; size: 14px; }
+                    Text { text: "An app is using Camber Camera"; color: Theme.live; font-size: 12px; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+}
+
+component PreviewPanel inherits Rectangle {
+    border-radius: 16px;
+    background: Theme.media;
+    border-width: 1px;
+    border-color: AppState.streaming ? Theme.live-line : Theme.border;
+    clip: true;
+    animate border-color { duration: Theme.slow; }
+
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: AppState.preview;
+        image-fit: contain;
+        opacity: AppState.has-preview ? 1 : 0;
+        animate opacity { duration: Theme.slow; }
+    }
+
+    if !AppState.has-preview: VerticalLayout {
+        alignment: center;
+        spacing: 16px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 76px;
+                height: 76px;
+                border-radius: 22px;
+                background: Theme.surface-2;
+                Logo { size: 40px; tint: AppState.live ? Theme.accent : Theme.text-3; }
+            }
+        }
+        Text {
+            text: AppState.live ? "Connecting video…" : AppState.paused ? "Paused. Nothing is being shared." : "Camera off. Nothing is being shared.";
+            color: Theme.text-2;
+            font-size: 15px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: AppState.live ? "This usually takes a second." : "The preview appears here when you start sharing on your phone.";
+            color: Theme.text-3;
+            font-size: 12.5px;
+            horizontal-alignment: center;
+        }
+    }
+
+    if AppState.streaming: Rectangle {
+        x: 16px;
+        y: 16px;
+        width: live-row.preferred-width;
+        height: 26px;
+        border-radius: 13px;
+        background: #000000a0;
+        live-row := HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 12px;
+            spacing: 7px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.danger;
+                    opacity: Theme.reduce-motion ? 1 : 0.5 + 0.5 * (0.5 + 0.5 * sin(animation-tick() / 1.4s * 360deg));
+                }
+            }
+            Text { text: "LIVE"; color: #ffffff; font-size: 11px; font-weight: 700; letter-spacing: 1px; vertical-alignment: center; }
+        }
+    }
+
+    if AppState.streaming: Rectangle {
+        x: parent.width - self.width - 16px;
+        y: 16px;
+        width: res-row.preferred-width;
+        height: 26px;
+        border-radius: 13px;
+        background: #000000a0;
+        res-row := HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            Text { text: AppState.resolution + " · " + AppState.framerate; color: #ffffffd0; font-size: 11.5px; font-weight: 600; vertical-alignment: center; }
+        }
+    }
+}
+
+component Stat inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    spacing: 4px;
+    Text { text: root.label; color: Theme.text-3; font-size: 11.5px; font-weight: 600; }
+    Text { text: root.value; color: Theme.text; font-size: 15px; font-weight: 600; }
+}
+
+component HomePage inherits Page {
+    VerticalLayout {
+        padding: Theme.page-pad;
+        spacing: 22px;
+
+        // The sidebar carries the status pill on every page; here the headline says it in words.
+        Heading { title: AppState.headline; subtitle: AppState.detail; }
+
+        if !AppState.engine-ok: Banner {
+            tone: 3;
+            title: "Camber Camera needs attention";
+            text: AppState.engine-status;
+        }
+
+        HorizontalLayout {
+            spacing: 20px;
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 16px;
+                PreviewPanel { vertical-stretch: 1; min-height: 260px; }
+                // Always one button height, so the preview's bottom edge lines up with the cards'.
+                HorizontalLayout {
+                    spacing: 10px;
+                    height: 40px;
+                    if AppState.live: Button {
+                        kind: "danger";
+                        icon: Icons.stop;
+                        text: "Stop sharing";
+                        clicked => { AppState.stop-sharing(); }
+                    }
+                    if AppState.live && !AppState.paused: Button {
+                        icon: Icons.pause;
+                        text: "Pause";
+                        clicked => { AppState.pause(); }
+                    }
+                    if AppState.paused && AppState.phone-connected: Button {
+                        kind: "primary";
+                        icon: Icons.play;
+                        text: "Ask phone to resume";
+                        clicked => { AppState.request-resume(); }
+                    }
+                    if !AppState.has-devices: Button {
+                        kind: "primary";
+                        icon: Icons.qr;
+                        text: "Connect a phone";
+                        clicked => { AppState.navigate(1); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+            }
+
+            VerticalLayout {
+                width: 300px;
+                spacing: 16px;
+
+                Card {
+                    SectionTitle { text: "IMAGE"; }
+                    Segmented {
+                        options: ["Original", "Natural", "Low light"];
+                        selected: AppState.enhancement;
+                        select(i) => { AppState.set-enhancement(i); }
+                    }
+                    Text { text: AppState.enhancement-note; color: Theme.text-2; font-size: 12px; wrap: word-wrap; }
+                }
+
+                Card {
+                    SectionTitle { text: "PHONE CAMERA"; }
+                    Segmented {
+                        options: ["Rear", "Front"];
+                        selected: AppState.lens;
+                        enabled: AppState.live && !AppState.configuring;
+                        select(i) => { AppState.set-lens(i); }
+                    }
+                    Segmented {
+                        options: ["1080p", "720p"];
+                        selected: AppState.quality;
+                        enabled: AppState.live && !AppState.configuring;
+                        select(i) => { AppState.set-quality(i); }
+                    }
+                    Text {
+                        text: AppState.configuring ? "Waiting for your phone to confirm…" : AppState.live ? "Changes apply after your phone confirms them." : "Start sharing on your phone to change these.";
+                        color: Theme.text-3;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+
+                Card {
+                    vertical-stretch: 1;
+                    SectionTitle { text: "VIDEO"; }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Stat { label: "Resolution"; value: AppState.resolution; horizontal-stretch: 1; }
+                        Stat { label: "Frame rate"; value: AppState.framerate; horizontal-stretch: 1; }
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Stat { label: "Bitrate"; value: AppState.bitrate; horizontal-stretch: 1; }
+                        Stat { label: "Processing"; value: AppState.latency; horizontal-stretch: 1; }
+                    }
+                }
+                // Level with the action row under the preview.
+                HorizontalLayout {
+                    height: 40px;
+                    spacing: 8px;
+                    alignment: center;
+                    VerticalLayout { alignment: center; Icon { data: Icons.shield; tint: Theme.text-3; size: 15px; } }
+                    Text { text: "Your microphone stays as it is."; color: Theme.text-3; font-size: 12px; vertical-alignment: center; }
+                }
+            }
+        }
+    }
+}
+
+component AddressRow inherits Rectangle {
+    in property <AddressItem> item;
+    in property <bool> selected;
+    callback clicked;
+    height: 56px;
+    border-radius: Theme.radius-small;
+    background: selected ? Theme.accent-soft : ta.has-hover ? Theme.surface-2 : transparent;
+    border-width: 1px;
+    border-color: selected ? Theme.accent-line : Theme.border;
+    animate background, border-color { duration: Theme.fast; }
+    accessible-role: button;
+    accessible-label: item.title + " " + item.detail;
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Icon { data: root.item.wifi ? Icons.wifi : Icons.ethernet; tint: root.selected ? Theme.accent : Theme.text-2; size: 19px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text { text: root.item.title; color: Theme.text; font-size: 13.5px; font-weight: 600; }
+            Text { text: root.item.detail; color: root.item.warning ? Theme.warn : Theme.text-3; font-size: 12px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                border-width: root.selected ? 5px : 1.5px;
+                border-color: root.selected ? Theme.accent : Theme.border-strong;
+                animate border-width { duration: Theme.fast; }
+            }
+        }
+    }
+}
+
+component Step inherits HorizontalLayout {
+    in property <string> number;
+    in property <string> text;
+    spacing: 12px;
+    Rectangle {
+        width: 26px;
+        height: 26px;
+        border-radius: 13px;
+        background: Theme.accent-soft;
+        Text { text: root.number; color: Theme.accent; font-size: 12.5px; font-weight: 700; }
+    }
+    Text { text: root.text; color: Theme.text-2; font-size: 13.5px; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+}
+
+component ConnectPage inherits Page {
+    ScrollView {
+        width: parent.width;
+        height: parent.height;
+        PageColumn {
+            available: root.width;
+            gap: 22px;
+            Heading {
+                title: "Connect a phone";
+                subtitle: "Pair once over your local network. Video never leaves your Wi-Fi.";
+            }
+
+            HorizontalLayout {
+                spacing: 20px;
+                alignment: start;
+
+                VerticalLayout {
+                alignment: start;
+                Card {
+                    width: 340px;
+                    pad: 24px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 280px;
+                            height: 280px;
+                            border-radius: 16px;
+                            background: #ffffff;
+                            Image {
+                                width: 252px;
+                                height: 252px;
+                                source: AppState.qr;
+                                image-rendering: pixelated;
+                                opacity: AppState.has-qr ? 1 : 0;
+                                animate opacity { duration: Theme.normal; }
+                            }
+                            if !AppState.has-qr: VerticalLayout {
+                                alignment: center;
+                                padding: 24px;
+                                spacing: 10px;
+                                HorizontalLayout { alignment: center; Logo { size: 44px; tint: Theme.accent-strong; } }
+                                Text {
+                                    text: AppState.pairing-error != "" ? AppState.pairing-error : "Preparing a pairing code…";
+                                    color: #5d6678;
+                                    font-size: 13px;
+                                    horizontal-alignment: center;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 8px;
+                        HorizontalLayout {
+                            Text { text: AppState.has-qr ? "Scan in Camber on your phone" : "No code yet"; color: Theme.text; font-size: 13.5px; font-weight: 600; horizontal-stretch: 1; }
+                            Text { text: AppState.qr-expiry; color: Theme.text-3; font-size: 12.5px; }
+                        }
+                        ProgressBar { progress: AppState.qr-progress; }
+                    }
+                    Button {
+                        icon: Icons.refresh;
+                        text: "New code";
+                        clicked => { AppState.refresh-pairing(); }
+                    }
+                }
+                }
+
+                VerticalLayout {
+                    spacing: 20px;
+                    horizontal-stretch: 1;
+
+                    Card {
+                        SectionTitle { text: "HOW TO PAIR"; }
+                        Step { number: "1"; text: "Connect your phone to the same Wi-Fi as this PC."; }
+                        Step { number: "2"; text: "Open Camber on your phone and tap Add a PC."; }
+                        Step { number: "3"; text: "Scan this code. Then choose Camber Camera in any video app."; }
+                    }
+
+                    Card {
+                        SectionTitle { text: "NETWORK"; }
+                        Text {
+                            text: "Your phone reaches this PC at the address in the code. Pick the network your phone is on.";
+                            color: Theme.text-2;
+                            font-size: 12.5px;
+                            wrap: word-wrap;
+                        }
+                        for item[index] in AppState.addresses: AddressRow {
+                            item: item;
+                            selected: index == AppState.address-index;
+                            clicked => { AppState.select-address(index); }
+                        }
+                        if AppState.addresses.length == 0: Banner {
+                            tone: 3;
+                            title: "No local network found";
+                            text: "Connect this PC to Wi-Fi or Ethernet, then create a new code.";
+                        }
+                        if AppState.addresses.length > 0 && AppState.addresses[AppState.address-index].warning: Banner {
+                            tone: 2;
+                            title: "Windows treats this network as Public";
+                            text: "Camber's firewall rule only allows phones on Private networks, so your phone may time out. In Windows Settings › Network & internet, open this network and set its profile to Private.";
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component DeviceRow inherits Rectangle {
+    in property <DeviceItem> item;
+    callback remove();
+    property <bool> confirming;
+    height: 72px;
+    border-radius: Theme.radius;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: item.connected ? Theme.accent-line : Theme.border;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 14px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 11px;
+                background: root.item.connected ? Theme.accent-soft : Theme.surface-2;
+                Icon { data: Icons.phone; tint: root.item.connected ? Theme.accent : Theme.text-2; size: 20px; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 3px;
+            HorizontalLayout {
+                spacing: 10px;
+                Text { text: root.item.name; color: Theme.text; font-size: 14.5px; font-weight: 600; overflow: elide; }
+                if root.item.connected: VerticalLayout {
+                    alignment: center;
+                    StatusPill { text: "CONNECTED"; tone: 4; height: 22px; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Text { text: root.item.detail; color: Theme.text-3; font-size: 12.5px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                if root.confirming: Button { kind: "ghost"; text: "Cancel"; clicked => { root.confirming = false; } }
+                Button {
+                    kind: root.confirming ? "danger" : "ghost";
+                    icon: Icons.trash;
+                    text: root.confirming ? "Remove pairing" : "Remove";
+                    clicked => {
+                        if (root.confirming) {
+                            root.confirming = false;
+                            root.remove();
+                        } else {
+                            root.confirming = true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component DevicesPage inherits Page {
+    ScrollView {
+        width: parent.width;
+        height: parent.height;
+        PageColumn {
+            available: root.width;
+            gap: 12px;
+            HorizontalLayout {
+                padding-bottom: 10px;
+                Heading { title: "Devices"; subtitle: "Phones that may connect to this PC. Removing one signs it out at once."; horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: start;
+                    Button { kind: "primary"; icon: Icons.qr; text: "Add a phone"; clicked => { AppState.navigate(1); } }
+                }
+            }
+            for device in AppState.devices: DeviceRow {
+                item: device;
+                remove => { AppState.revoke(device.id); }
+            }
+            if AppState.devices.length == 0: Card {
+                pad: 36px;
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 64px;
+                        height: 64px;
+                        border-radius: 18px;
+                        background: Theme.surface-2;
+                        Icon { data: Icons.phone; tint: Theme.text-3; size: 30px; }
+                    }
+                }
+                Text { text: "No phones yet"; color: Theme.text; font-size: 16px; font-weight: 600; horizontal-alignment: center; }
+                Text { text: "Pair your phone once and it connects automatically next time."; color: Theme.text-2; font-size: 13px; horizontal-alignment: center; }
+            }
+        }
+    }
+}
+
+component ReactionTile inherits Rectangle {
+    in property <ReactionItem> item;
+    in property <bool> enabled;
+    in property <bool> recent;
+    callback clicked;
+    property <color> ink: item.id == "hearts" ? #ff6b8a
+        : item.id == "thumbsUp" ? #6ac4ff
+        : item.id == "thumbsDown" ? #9aa8bd
+        : item.id == "balloons" ? #ffa775
+        : item.id == "confetti" ? #ffd66b
+        : item.id == "fireworks" ? #ff8f6b
+        : item.id == "rain" ? #8cbbdd
+        : #9676ff;
+    height: 112px;
+    // Every column the same width, whatever its label.
+    min-width: 120px;
+    preferred-width: 160px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius;
+    background: recent ? Theme.accent-soft : ta.pressed && enabled ? Theme.surface-3 : ta.has-hover && enabled ? Theme.surface-2 : Theme.surface;
+    border-width: 1px;
+    border-color: recent ? Theme.accent-line : ta.has-hover && enabled ? Theme.border-strong : Theme.border;
+    opacity: enabled ? 1 : 0.45;
+    animate background, border-color { duration: Theme.fast; }
+    animate opacity { duration: Theme.normal; }
+    accessible-role: button;
+    accessible-label: item.label;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (enabled) { clicked(); } }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 10px;
+        HorizontalLayout {
+            alignment: center;
+            Glyph {
+                data: root.item.id == "hearts" ? Glyphs.hearts
+                    : root.item.id == "thumbsUp" ? Glyphs.thumbs-up
+                    : root.item.id == "thumbsDown" ? Glyphs.thumbs-down
+                    : root.item.id == "balloons" ? Glyphs.balloons
+                    : root.item.id == "confetti" ? Glyphs.confetti
+                    : root.item.id == "fireworks" ? Glyphs.fireworks
+                    : root.item.id == "rain" ? Glyphs.rain
+                    : Glyphs.lasers;
+                tint: root.ink;
+                size: ta.has-hover && root.enabled ? 34px : 30px;
+                animate size { duration: Theme.normal; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+            }
+        }
+        Text { text: root.item.label; color: Theme.text; font-size: 13px; font-weight: 600; horizontal-alignment: center; }
+    }
+}
+
+component ReactionsPage inherits Page {
+    property <bool> can-react: AppState.streaming && AppState.reactions-enabled && AppState.reaction-cooldown <= 0;
+    ScrollView {
+        width: parent.width;
+        height: parent.height;
+        PageColumn {
+            available: root.width;
+            gap: 20px;
+            Heading {
+                title: "Reactions";
+                subtitle: "Celebrate on camera. Effects appear in every app that uses Camber Camera.";
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+                HorizontalLayout {
+                    Text {
+                        text: !AppState.streaming ? "Start sharing on your phone to use reactions."
+                            : !AppState.reactions-enabled ? "Reactions are off. Turn them on below."
+                            : AppState.reaction-cooldown > 0 ? "Playing " + AppState.last-reaction + "…"
+                            : "Pick a reaction. Each one plays for four seconds.";
+                        color: Theme.text-2;
+                        font-size: 13px;
+                        horizontal-stretch: 1;
+                    }
+                }
+                ProgressBar {
+                    progress: AppState.reaction-cooldown;
+                    tint: Theme.accent;
+                    opacity: AppState.reaction-cooldown > 0 ? 1 : 0;
+                    animate opacity { duration: Theme.normal; }
+                }
+            }
+
+            GridLayout {
+                spacing: 12px;
+                Row {
+                    for item[i] in [AppState.reactions[0], AppState.reactions[1], AppState.reactions[2], AppState.reactions[3]]: ReactionTile {
+                        item: item;
+                        enabled: root.can-react;
+                        recent: AppState.reaction-cooldown > 0 && AppState.last-reaction == item.label;
+                        clicked => { AppState.react(item.id); }
+                    }
+                }
+                Row {
+                    for item[i] in [AppState.reactions[4], AppState.reactions[5], AppState.reactions[6], AppState.reactions[7]]: ReactionTile {
+                        item: item;
+                        enabled: root.can-react;
+                        recent: AppState.reaction-cooldown > 0 && AppState.last-reaction == item.label;
+                        clicked => { AppState.react(item.id); }
+                    }
+                }
+            }
+
+            Card {
+                SettingRow {
+                    icon: Icons.sparkles;
+                    title: "Animated reactions";
+                    detail: "Show reactions in your outgoing video.";
+                    Toggle { label: "Animated reactions"; checked: AppState.reactions-enabled; toggled(v) => { AppState.set-preference("reactions", v); } }
+                }
+                Divider { }
+                SettingRow {
+                    icon: Icons.hand;
+                    title: "Hand gestures";
+                    detail: AppState.gesture-available ? "Hold a gesture for about a second, then lower your hands." : "Your phone decides whether gestures are available.";
+                    Toggle { label: "Hand gestures"; checked: AppState.gestures-enabled; toggled(v) => { AppState.set-preference("gestures", v); } }
+                }
+                Divider { }
+                SettingRow {
+                    icon: Icons.motion;
+                    title: "Reduce motion";
+                    detail: "Calmer reactions and fewer animations in this app.";
+                    Toggle { label: "Reduce motion"; checked: AppState.reduced-motion; toggled(v) => { AppState.set-preference("reducedMotion", v); } }
+                }
+            }
+        }
+    }
+}
+
+component SettingsPage inherits Page {
+    ScrollView {
+        width: parent.width;
+        height: parent.height;
+        PageColumn {
+            available: root.width;
+            gap: 20px;
+            Heading { title: "Settings"; subtitle: "Choices are saved on this PC and apply to every session."; }
+
+            Card {
+                SectionTitle { text: "IMAGE"; }
+                SettingRow {
+                    icon: Icons.sparkles;
+                    title: "Improve video";
+                    detail: AppState.enhancement-note;
+                }
+                Segmented {
+                    options: ["Original", "Natural", "Low light"];
+                    selected: AppState.enhancement;
+                    select(i) => { AppState.set-enhancement(i); }
+                }
+            }
+
+            Card {
+                SectionTitle { text: "MIRRORING"; }
+                SettingRow {
+                    icon: Icons.camera;
+                    title: "Mirror outgoing video";
+                    detail: AppState.output-mirror ? "Other apps receive a mirrored image." : "Natural. Text reads correctly for others.";
+                    Toggle { label: "Mirror outgoing video"; checked: AppState.output-mirror; toggled(v) => { AppState.set-preference("outputMirror", v); } }
+                }
+                Divider { }
+                SettingRow {
+                    icon: Icons.monitor;
+                    title: "Mirror this preview";
+                    detail: "Changes only the preview in this window.";
+                    Toggle { label: "Mirror this preview"; checked: AppState.preview-mirror; toggled(v) => { AppState.set-preference("previewMirror", v); } }
+                }
+            }
+
+            Card {
+                SectionTitle { text: "PRIVACY"; }
+                SettingRow {
+                    icon: Icons.shield;
+                    title: "Sharing starts only on your phone";
+                    detail: "Locking Windows, sleep, closing Camber or a silent phone stops sharing immediately. Video stays on your local network and is never recorded.";
+                }
+            }
+
+            Card {
+                SectionTitle { text: "CONNECTION"; }
+                SettingRow {
+                    icon: Icons.wifi;
+                    title: "Local port";
+                    detail: "Phones connect to this PC on TCP port " + AppState.port + ".";
+                }
+                Divider { }
+                SettingRow {
+                    icon: Icons.shield;
+                    title: "PC identity";
+                    detail: AppState.fingerprint;
+                }
+            }
+        }
+    }
+}
+
+component AboutPage inherits Page {
+    ScrollView {
+        width: parent.width;
+        height: parent.height;
+        PageColumn {
+            available: root.width;
+            gap: 20px;
+            Card {
+                pad: 28px;
+                HorizontalLayout {
+                    spacing: 20px;
+                    Rectangle {
+                        width: 84px;
+                        height: 84px;
+                        border-radius: 20px;
+                        background: Theme.brand-tile;
+                        Logo { size: 56px; tint: Theme.accent-strong; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        Text { text: "Camber"; color: Theme.text; font-size: 26px; font-weight: 700; }
+                        Text { text: "Version " + AppState.version; color: Theme.text-3; font-size: 13px; }
+                        Text { text: "Your phone. A better camera."; color: Theme.text-2; font-size: 14px; }
+                    }
+                }
+                Text {
+                    text: "Camber turns your Android phone into a high-quality webcam for any Windows app. Video travels directly over your local network, encrypted end to end, and reaches apps through Camber Camera.";
+                    color: Theme.text-2;
+                    font-size: 13.5px;
+                    wrap: word-wrap;
+                }
+            }
+            Card {
+                SectionTitle { text: "BUILT WITH"; }
+                Text { text: "Rust, Slint, str0m and Windows Media Foundation."; color: Theme.text-2; font-size: 13px; wrap: word-wrap; }
+                HorizontalLayout { alignment: start; AboutSlint { } }
+            }
+        }
+    }
+}
+
+component Toast inherits Rectangle {
+    property <bool> shown: AppState.toast-visible;
+    width: min(row.preferred-width, 560px);
+    height: 44px;
+    border-radius: 22px;
+    background: AppState.toast-error ? Theme.danger-soft : Theme.surface-3;
+    border-width: 1px;
+    border-color: AppState.toast-error ? Theme.danger-pressed : Theme.border-strong;
+    opacity: shown ? 1 : 0;
+    visible: self.opacity > 0.01;
+    animate opacity { duration: Theme.normal; }
+    row := HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 20px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Icon { data: AppState.toast-error ? Icons.warning : Icons.check; tint: AppState.toast-error ? Theme.danger : Theme.accent; size: 18px; }
+        }
+        Text { text: AppState.toast; color: Theme.text; font-size: 13px; vertical-alignment: center; overflow: elide; }
+    }
+}
+
+export component AppWindow inherits Window {
+    in property <image> app-icon;
+    title: "Camber";
+    icon: app-icon;
+    preferred-width: 1180px;
+    preferred-height: 760px;
+    min-width: 980px;
+    min-height: 660px;
+    background: Theme.bg;
+    default-font-family: "Segoe UI Variable Text";
+    default-font-size: 14px;
+
+    HorizontalLayout {
+        Sidebar { }
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            HomePage { active: AppState.page == 0; width: parent.width; height: parent.height; }
+            ConnectPage { active: AppState.page == 1; width: parent.width; height: parent.height; }
+            DevicesPage { active: AppState.page == 2; width: parent.width; height: parent.height; }
+            ReactionsPage { active: AppState.page == 3; width: parent.width; height: parent.height; }
+            SettingsPage { active: AppState.page == 4; width: parent.width; height: parent.height; }
+            AboutPage { active: AppState.page == 5; width: parent.width; height: parent.height; }
+
+            Toast {
+                x: (parent.width - self.width) / 2;
+                y: parent.height - self.height - (AppState.toast-visible ? 28px : 12px);
+                animate y { duration: Theme.normal; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+            }
+        }
+    }
+}

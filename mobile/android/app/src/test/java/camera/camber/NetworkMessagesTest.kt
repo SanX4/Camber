@@ -31,3 +31,37 @@ class NetworkMessagesTest {
         assertNull(describeConnectionFailure(a))
     }
 }
+
+class StopMessagesTest {
+    @Test fun everyReasonFromThePcHasItsOwnWords() {
+        val reasons = listOf("windowsLocked", "windowsSigningOut", "stoppedOnPc", "pausedOnPc", "stoppedOnPhone", "pausedOnPhone",
+            "outOfFocus", "connectionExpired", "pairingRemoved", "pcClosed", "pcError")
+        val words = reasons.map { describeStop(it, null) }
+        assertEquals("each reason reads differently", reasons.size, words.toSet().size)
+        assertTrue(describeStop("windowsLocked", null).contains("locked"))
+    }
+    @Test fun olderPcsWithoutAReasonKeepTheGeneralWording() {
+        assertEquals("Camera stopped on your PC. Tap Start to share again.", describeStop(null, "anything"))
+        assertEquals(describeStop(null, null), describeStop("somethingNew", null))
+    }
+    @Test fun aPcErrorCarriesThePcsOwnMessage() {
+        assertTrue(describeStop("pcError", "Media engine stopped. Restart Camber.").contains("Media engine stopped"))
+        assertFalse(describeStop("pcError", " ").contains(": "))
+    }
+    @Test fun refusalsThatNeedTheUserStopRetrying() {
+        assertEquals(PAIRING_REMOVED, describeRefusal(401))
+        assertNotNull(describeRefusal(409))
+        assertNull(describeRefusal(500))
+    }
+    @Test fun reconnectBacksOffToFifteenSeconds() {
+        assertEquals(listOf(1L, 2L, 4L, 8L, 15L, 15L), (0..5).map(::reconnectDelaySeconds))
+    }
+}
+
+class IdentityFailureTest {
+    @Test fun aChangedPcIdentityIsFoundInsideTheTlsError() {
+        val tls = javax.net.ssl.SSLHandshakeException("handshake").apply { initCause(java.security.cert.CertificateException("PC identity changed. Pair again.")) }
+        assertEquals("PC identity changed. Pair again.", describeIdentityFailure(tls))
+        assertNull(describeIdentityFailure(java.net.ConnectException("refused")))
+    }
+}
