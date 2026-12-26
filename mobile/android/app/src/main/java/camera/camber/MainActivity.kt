@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -48,6 +50,8 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Midnight under transparent bars; light icons on both.
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         link = CameraLink(this, gestureUpdate={ text -> runOnUiThread { gestureFeedback=text } },videoUpdate={mode,info,height->runOnUiThread {enhancement=mode;videoStatus=info;requestedHeight=height}}) { text, active -> runOnUiThread {
             practicing=link.isPracticing;front=link.front; switching=link.switchingCamera; cameras=link.availableCameras
             status = text; sharing = active; connected=link.isConnected; pcName=link.pairedPcName; working=false

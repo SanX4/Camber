@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Midnight from the first frame, so the app never flashes white before Compose draws. -->
+    <style name="Theme.Camber" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/camber_background</item>
+        <item name="android:colorBackground">@color/camber_background</item>
+        <item name="android:colorAccent">#7AA2FF</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

@@ -1,28 +1,31 @@
-.tools/
-.deps/
-**/bin/
-**/obj/
+/target/
 **/build/
 **/build-*/
 **/.gradle/
 **/local.properties
-**/.DS_Store
+**/__pycache__/
+*.pyc
+*.tmp
+
+# Local tool and download caches.
+/.tools/
+/.deps/
+/artifacts/
+/archive/
+.vs/
 *.user
+
+# Keys, certificates and secrets never belong in the repository.
 *.pfx
 *.keystore
-artifacts/
-.vs/
-DerivedData/
-tools/dotnet-install.ps1
-
-**/__pycache__/
 *.jks
-archive/
+*.pem
+*.key
 .env
 .env.*
 !.env.example
-*.pem
-*.key
+
+# Traces and heap dumps.
 *.hprof
 *.etl
 *.perfetto-trace

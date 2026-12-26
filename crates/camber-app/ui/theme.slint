@@ -1,0 +1,85 @@
+// Camber's design tokens. Flat colours only: no gradients anywhere.
+
+export global Theme {
+    in property <bool> reduce-motion: false;
+
+    // Midnight blue-black, lightest last. Each step is a separate layer: page, sidebar, card, control.
+    out property <color> bg: #0b0d12;
+    out property <color> sidebar: #0e1016;
+    out property <color> surface: #13161d;
+    out property <color> surface-2: #191d26;
+    out property <color> surface-3: #222733;
+    out property <color> hover: #171a22;
+    out property <color> border: #20242e;
+    out property <color> border-strong: #2f3542;
+    out property <color> media: #07080b;
+
+    out property <color> text: #eef1f6;
+    out property <color> text-2: #aab2c0;
+    out property <color> text-3: #7c8597;
+
+    // Cobalt: the one accent. Used for selection, primary actions and the mark, nothing else.
+    out property <color> accent: #7aa2ff;
+    out property <color> accent-hover: #93b4ff;
+    out property <color> accent-pressed: #6890ef;
+    out property <color> accent-strong: #3f63c4;
+    out property <color> accent-soft: #141c2e;
+    out property <color> accent-line: #2a3d66;
+    out property <color> on-accent: #08101f;
+    out property <color> brand-tile: #e3eaff;
+
+    // On air: warm coral, so "live" never reads as an error or as the accent.
+    out property <color> live: #ff7a66;
+    out property <color> live-soft: #3a1e19;
+    out property <color> live-line: #6a3128;
+    out property <color> warn: #f0a04b;
+    out property <color> warn-soft: #36260f;
+    out property <color> danger: #f26d6d;
+    out property <color> danger-soft: #3a1a1a;
+    out property <color> danger-hover: #451d1d;
+    out property <color> danger-pressed: #4f2020;
+
+    out property <duration> fast: reduce-motion ? 0ms : 140ms;
+    out property <duration> normal: reduce-motion ? 0ms : 220ms;
+    out property <duration> slow: reduce-motion ? 0ms : 380ms;
+
+    out property <length> radius: 14px;
+    out property <length> radius-small: 10px;
+    out property <length> page-pad: 36px;
+    out property <length> column: 880px;
+}
+
+// Line icons on a 24-unit grid.
+export global Icons {
+    out property <string> camera: "M15 10 L20.2 6.9 A0.7 0.7 0 0 1 21.3 7.5 L21.3 16.5 A0.7 0.7 0 0 1 20.2 17.1 L15 14 M4.5 6 L13 6 A2 2 0 0 1 15 8 L15 16 A2 2 0 0 1 13 18 L4.5 18 A2 2 0 0 1 2.5 16 L2.5 8 A2 2 0 0 1 4.5 6 Z";
+    out property <string> qr: "M3.5 3.5 L9.5 3.5 L9.5 9.5 L3.5 9.5 Z M14.5 3.5 L20.5 3.5 L20.5 9.5 L14.5 9.5 Z M3.5 14.5 L9.5 14.5 L9.5 20.5 L3.5 20.5 Z M14.5 14.5 L17 14.5 M20.5 14.5 L20.5 17 M14.5 18 L14.5 20.5 L17.5 20.5 M20.5 20.5 L20.5 20.5";
+    out property <string> phone: "M8 2.5 L16 2.5 A2 2 0 0 1 18 4.5 L18 19.5 A2 2 0 0 1 16 21.5 L8 21.5 A2 2 0 0 1 6 19.5 L6 4.5 A2 2 0 0 1 8 2.5 Z M11 18.5 L13 18.5";
+    out property <string> sparkles: "M11 3.5 L12.9 8.6 L18 10.5 L12.9 12.4 L11 17.5 L9.1 12.4 L4 10.5 L9.1 8.6 Z M18.5 15 L18.5 20 M16 17.5 L21 17.5";
+    out property <string> sliders: "M4 6 L12 6 M16 6 L20 6 M14 4 L14 8 M4 12 L7 12 M11 12 L20 12 M9 10 L9 14 M4 18 L14 18 M18 18 L20 18 M16 16 L16 20";
+    out property <string> info: "M12 2.5 A9.5 9.5 0 1 1 11.99 2.5 Z M12 16.5 L12 11 M12 7.5 L12 7.6";
+    out property <string> stop: "M7 7 L17 7 L17 17 L7 17 Z";
+    out property <string> pause: "M9 6 L9 18 M15 6 L15 18";
+    out property <string> play: "M8 5.5 L18.5 12 L8 18.5 Z";
+    out property <string> refresh: "M20 12 A8 8 0 1 1 17.66 6.34 M20 4 L20 8.5 L15.5 8.5";
+    out property <string> trash: "M4 7 L20 7 M9 7 L9 4.5 L15 4.5 L15 7 M6.5 7 L7.5 20 L16.5 20 L17.5 7 M10.5 11 L10.5 16 M13.5 11 L13.5 16";
+    out property <string> check: "M5 12.5 L10 17.5 L19 7";
+    out property <string> wifi: "M2.5 9 A13.5 13.5 0 0 1 21.5 9 M5.5 12.5 A9 9 0 0 1 18.5 12.5 M8.5 16 A4.5 4.5 0 0 1 15.5 16 M12 19.5 L12 19.6";
+    out property <string> ethernet: "M5 4 L19 4 L19 15 L5 15 Z M8.5 15 L8.5 19 L15.5 19 L15.5 15 M8 8 L8 10.5 M11 8 L11 10.5 M13 8 L13 10.5 M16 8 L16 10.5";
+    out property <string> shield: "M12 2.5 L19.5 5.5 L19.5 11 C19.5 16 16.3 19.5 12 21.5 C7.7 19.5 4.5 16 4.5 11 L4.5 5.5 Z M9 12 L11.2 14.2 L15.5 9.8";
+    out property <string> warning: "M12 3.5 L21.5 20 L2.5 20 Z M12 10 L12 14 M12 17 L12 17.1";
+    out property <string> monitor: "M3 4.5 L21 4.5 L21 16 L3 16 Z M8.5 20 L15.5 20 M12 16 L12 20";
+    out property <string> hand: "M8 13 L8 5.5 A1.5 1.5 0 0 1 11 5.5 L11 11 M11 10 L11 4 A1.5 1.5 0 0 1 14 4 L14 10.5 M14 6 A1.5 1.5 0 0 1 17 6 L17 14 C17 18 14.8 21 11.5 21 C9 21 7.5 19.8 6 17.5 L3.8 14 A1.5 1.5 0 0 1 6.3 12.4 L8 14.5";
+    out property <string> motion: "M3 12 L8 12 M3 7 L11 7 M3 17 L11 17 M16 6 L21 12 L16 18";
+}
+
+// Reaction glyphs, drawn filled in their own colour.
+export global Glyphs {
+    out property <string> hearts: "M12 20.5 C5.5 16.5 2.5 12.8 2.5 9 C2.5 6 4.8 3.8 7.6 3.8 C9.5 3.8 11 4.8 12 6.4 C13 4.8 14.5 3.8 16.4 3.8 C19.2 3.8 21.5 6 21.5 9 C21.5 12.8 18.5 16.5 12 20.5 Z";
+    out property <string> thumbs-up: "M7 10.5 L7 20.5 L3.5 20.5 L3.5 10.5 Z M8.5 10.5 L12 3.5 C13.6 3.5 14.5 4.6 14.2 6.2 L13.6 9.5 L19 9.5 C20.3 9.5 21.2 10.7 20.9 12 L19.3 18.8 C19.1 19.8 18.2 20.5 17.2 20.5 L8.5 20.5 Z";
+    out property <string> thumbs-down: "M7 13.5 L7 3.5 L3.5 3.5 L3.5 13.5 Z M8.5 13.5 L12 20.5 C13.6 20.5 14.5 19.4 14.2 17.8 L13.6 14.5 L19 14.5 C20.3 14.5 21.2 13.3 20.9 12 L19.3 5.2 C19.1 4.2 18.2 3.5 17.2 3.5 L8.5 3.5 Z";
+    out property <string> balloons: "M12 2.5 C15.9 2.5 18.5 5.6 18.5 9.3 C18.5 13.3 15.4 16.5 12 16.5 C8.6 16.5 5.5 13.3 5.5 9.3 C5.5 5.6 8.1 2.5 12 2.5 Z M10.6 16.5 L13.4 16.5 L12.6 18 L11.4 18 Z M11.6 18 C11 19.5 13 20.2 12.2 21.8 L11.6 21.8 C12.2 20.5 10.4 19.6 11.2 18 Z";
+    out property <string> confetti: "M3 21 L7.5 8.5 L15.5 16.5 Z M14 3 L15.5 3 L15.5 6 L14 6 Z M18 7 L21 7 L21 8.5 L18 8.5 Z M17.5 2.8 L19 4.3 L17.8 5.5 L16.3 4 Z M19 12 L20.5 12 L20.5 13.5 L19 13.5 Z M10.5 2.5 L12 2.5 L12 4 L10.5 4 Z";
+    out property <string> fireworks: "M11.2 2.5 L12.8 2.5 L12.8 8 L11.2 8 Z M11.2 16 L12.8 16 L12.8 21.5 L11.2 21.5 Z M2.5 11.2 L8 11.2 L8 12.8 L2.5 12.8 Z M16 11.2 L21.5 11.2 L21.5 12.8 L16 12.8 Z M5.2 6.3 L6.3 5.2 L9.6 8.5 L8.5 9.6 Z M14.4 15.5 L15.5 14.4 L18.8 17.7 L17.7 18.8 Z M17.7 5.2 L18.8 6.3 L15.5 9.6 L14.4 8.5 Z M8.5 14.4 L9.6 15.5 L6.3 18.8 L5.2 17.7 Z M12 10 A2 2 0 1 1 11.99 10 Z";
+    out property <string> rain: "M7 14 C4.5 14 3 12.4 3 10.3 C3 8.2 4.6 6.6 6.7 6.6 C7.5 4.4 9.6 3 12 3 C15.3 3 17.6 5.4 17.8 8.3 C19.7 8.6 21 10 21 11.8 C21 13.2 19.9 14 18.4 14 Z M8 16 L9.3 16 L8 21 L6.7 21 Z M12.6 16 L13.9 16 L12.6 21 L11.3 21 Z M17.2 16 L18.5 16 L17.2 21 L15.9 21 Z";
+    out property <string> lasers: "M3 21 L10.8 3 L12.2 3.6 L4.4 21.6 Z M21 21 L13.2 3 L11.8 3.6 L19.6 21.6 Z M11 20 A1.2 1.2 0 1 1 10.99 20 Z";
+}
