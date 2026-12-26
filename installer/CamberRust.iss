@@ -101,6 +101,54 @@ begin
     Result := 'Camber is sharing a camera or is open on another Windows account. Stop sharing and quit Camber on every account, then run Setup again. Setup never interrupts an active camera session.';
 end;
 
+const MOVEFILE_DELAY_UNTIL_REBOOT = 4;
+// NewName is passed as 0 (NULL), which asks Windows to delete the file instead of moving it.
+function MoveFileExToNothing(Existing: String; NewName: Cardinal; Flags: Cardinal): Boolean;
+  external 'MoveFileExW@kernel32.dll stdcall';
+
+// Deletes a folder now, or whatever of it Windows will not let go of at the next restart. Windows'
+// camera service can keep the C# build's camera DLL loaded after its registration has moved to the
+// new one. Files first, then the folders, which are empty by then.
+procedure RemoveAtRestart(const Folder: String);
+var Entry: TFindRec; Path: String;
+begin
+  if FindFirst(Folder + '\*', Entry) then begin
+    try
+      repeat
+        Path := Folder + '\' + Entry.Name;
+        if (Entry.Name <> '.') and (Entry.Name <> '..') then begin
+          if (Entry.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then RemoveAtRestart(Path)
+          else if not DeleteFile(Path) then MoveFileExToNothing(Path, 0, MOVEFILE_DELAY_UNTIL_REBOOT);
+        end;
+      until not FindNext(Entry);
+    finally
+      FindClose(Entry);
+    end;
+  end;
+  if not RemoveDir(Folder) then MoveFileExToNothing(Folder, 0, MOVEFILE_DELAY_UNTIL_REBOOT);
+end;
+
+// True when Folder holds exactly one entry, the file Name.
+function HoldsOnly(const Folder, Name: String): Boolean;
+var Entry: TFindRec; Count: Integer; Other: Boolean;
+begin
+  Count := 0;
+  Other := False;
+  if FindFirst(Folder + '\*', Entry) then begin
+    try
+      repeat
+        if (Entry.Name <> '.') and (Entry.Name <> '..') then begin
+          Count := Count + 1;
+          if ((Entry.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) or (CompareText(Entry.Name, Name) <> 0) then Other := True;
+        end;
+      until not FindNext(Entry);
+    finally
+      FindClose(Entry);
+    end;
+  end;
+  Result := (Count = 1) and not Other;
+end;
+
 // The C# build kept its program in {app}\app behind a launcher, {app}\Camber.Desktop.exe.
 // Remove it only when that build's own files are there, so an unrelated folder is never touched.
 procedure RemoveCSharpBuild;
@@ -110,7 +158,10 @@ begin
   if FileExists(Folder + '\Camber.Desktop.dll') and FileExists(Folder + '\Camber.Host.exe') then begin
     DelTree(Folder, True, True, True);
     DeleteFile(ExpandConstant('{app}\Camber.Desktop.exe'));
-  end;
+    if DirExists(Folder) then RemoveAtRestart(Folder);
+  end
+  // Setup 0.10.0-dev.1 could leave the folder holding only the camera DLL that Windows had loaded.
+  else if HoldsOnly(Folder, 'Camber.Camera.dll') then RemoveAtRestart(Folder);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -118,6 +169,7 @@ begin
   // Before files are copied, so a new file that matches an old one is never removed.
   if CurStep = ssInstall then begin
     RemoveKnownLegacyFiles;
+    RemoveEmptyLegacyFolders;
     RemoveCSharpBuild;
   end;
 end;
