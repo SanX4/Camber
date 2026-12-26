@@ -1,215 +1,272 @@
-<div align="center">
+<p align="center">
+  <img src="brand/png/camber-app-icon-256.png" width="128" height="128" alt="Camber icon: a cobalt open C with a dot, on a midnight tile">
+</p>
 
-<img src="design/brand/final/camber-app-icon-256.png" alt="Camber logo" width="128" height="128">
+<h1 align="center">Camber</h1>
 
-# Camber
+<p align="center">
+  <b>Your phone. A better camera.</b><br>
+  Your Android phone as the webcam on your Windows PC, over your own Wi-Fi. No account, no cloud, no cable.
+</p>
 
-**Your phone. A better webcam.**
+<p align="center">
+  <img alt="Written in Rust and Kotlin" src="https://img.shields.io/badge/written%20in-Rust%20%C2%B7%20Kotlin-b7410e?style=flat-square&logo=rust">
+  <img alt="Windows 11, 64-bit" src="https://img.shields.io/badge/Windows%2011-x64-2f7bf5?style=flat-square">
+  <img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3ddc84?style=flat-square&logo=android&logoColor=white">
+  <img alt="License: all rights reserved" src="https://img.shields.io/badge/license-all%20rights%20reserved-3a3a3a?style=flat-square">
+  <img alt="Status: early release" src="https://img.shields.io/badge/status-early%20release-d69e2e?style=flat-square">
+  <br>
+  <a href="https://github.com/SanX4/Camber/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/SanX4/Camber?include_prereleases&style=flat-square&label=release&color=3f63c4"></a>
+  <a href="https://github.com/SanX4/Camber/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/SanX4/Camber/total?style=flat-square&color=3f63c4"></a>
+  <a href="https://github.com/SanX4/Camber/actions/workflows/checks.yml"><img alt="Checks" src="https://img.shields.io/github/actions/workflow/status/SanX4/Camber/checks.yml?style=flat-square&label=checks"></a>
+</p>
 
-Turn any Android phone into a wireless Windows webcam for Discord, Google Meet, Teams, Zoom and OBS.
-Private by design: no account, no cloud, no recording.
+<p align="center">
+  <a href="https://github.com/SanX4/Camber/releases/latest"><b>⬇ Download for Windows and Android</b></a> ·
+  <a href="#features">Features</a> ·
+  <a href="#everything-in-the-box">Everything in the box</a> ·
+  <a href="#careful-with-your-camera">Your privacy</a> ·
+  <a href="#under-the-hood">Under the hood</a> ·
+  <a href="#build-from-source">Build</a>
+</p>
 
-[![Release](https://img.shields.io/github/v/release/SanX4/Camber?include_prereleases&label=release&color=3b82f6)](https://github.com/SanX4/Camber/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/SanX4/Camber/build.yml?branch=main&label=build)](https://github.com/SanX4/Camber/actions/workflows/build.yml)
-![Windows 11 x64](https://img.shields.io/badge/Windows-11%20x64-0b0f14)
-![Android 10+](https://img.shields.io/badge/Android-10%2B-0b0f14)
+<br>
 
-[**Download**](https://github.com/SanX4/Camber/releases/latest) ·
-[Connection guide](docs/CONNECTING.md) ·
-[User guide](docs/USER-GUIDE.md) ·
-[Privacy](docs/PRIVACY.md) ·
-[Protocol](docs/PROTOCOL.md)
+<p align="center">
+  <img src="docs/images/camera.png" alt="The Camber window on its Camera page: the sidebar with six pages, the video area and the session's details" width="100%">
+  <br>
+  <sub>The Camera page, waiting for the phone.<br>
+  Every screenshot here is the real app.</sub>
+</p>
 
-</div>
+<br>
 
----
+<table>
+  <tr>
+    <td width="25%" valign="top">
+      <h3>📱 The camera you own</h3>
+      Your phone's camera is better than most laptop webcams. Camber puts it in every app that can choose a camera.
+    </td>
+    <td width="25%" valign="top">
+      <h3>🔒 Stays in the room</h3>
+      Video goes straight from phone to PC over your own network, encrypted. No account, no server, nothing recorded.
+    </td>
+    <td width="25%" valign="top">
+      <h3>✋ Your phone decides</h3>
+      Only the Start button on the phone turns the camera on. Lock Windows or leave the app and it stops.
+    </td>
+    <td width="25%" valign="top">
+      <h3>🎉 A little fun</h3>
+      Thumbs up, hearts, confetti, fireworks: click one, or just make the gesture, and everyone in the call sees it.
+    </td>
+  </tr>
+</table>
 
-Your phone already has a better camera than almost any webcam. Camber lets you use it. Pair once by
-scanning a QR code, tap **Start sharing**, and pick **Camber Camera** in any app that accepts a webcam.
-Video travels directly from your phone to your PC over your own Wi-Fi, encrypted, and nowhere else.
+<br>
 
-> **Development preview.** Camber `0.9.0-dev.1` is a public prerelease for early testers. The Windows
-> installer is unsigned, so Windows SmartScreen will warn before running it. Independent security review,
-> production signing and the remaining certification checks are still open. See
-> [project status](#project-status).
+## Features
 
-## Why Camber
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/connect.png" alt="The Connect page with a pairing QR code, the network to use and three steps" width="100%">
+      <br>
+      <sub>Pairing with a code that works once, for two minutes.</sub>
+      <h3>Pair once</h3>
+      Open <b>Connect</b> on the PC and scan the code with the phone. From then on they find each other by themselves whenever Camber is open on both.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/phone.png" alt="The Camber phone app, connected to the PC, with the Start button" width="100%">
+      <br>
+      <sub>The phone app, connected and ready.</sub>
+      <h3>Start on the phone</h3>
+      Pick the front or rear camera and tap <b>Start</b>. Then choose <b>Camber Camera</b> in Teams, Zoom, Google Meet, Discord, OBS or any other app.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/reactions.png" alt="The Reactions page with eight reaction tiles and switches for animated reactions, hand gestures and reduced motion" width="100%">
+      <br>
+      <sub>Eight reactions, by click or by gesture.</sub>
+      <h3>React with your hands</h3>
+      Hold up a thumb, a peace sign or a heart and the reaction plays in the video, in every app at once. The phone recognises the pose itself; no picture of your hands leaves it.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/settings.png" alt="The Settings page with the image presets, mirroring, privacy and connection" width="100%">
+      <br>
+      <sub>Picture, mirroring and connection settings.</sub>
+      <h3>A better picture</h3>
+      <b>Natural</b> cleans up noise and sharpens detail; <b>Low light</b> also lifts dark rooms. Up to 1080p, lowered by itself when the Wi-Fi or the phone cannot keep up.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/devices.png" alt="The Devices page listing the phones allowed to connect" width="100%">
+      <br>
+      <sub>The phones allowed to connect.</sub>
+      <h3>You choose who connects</h3>
+      Every paired phone is listed, and <b>Remove</b> signs one out at once. One phone shares at a time.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/about.png" alt="The About page with the Camber logo, version and what it is built with" width="100%">
+      <br>
+      <sub>The About page. Close the window and Camber keeps running in the tray.</sub>
+      <h3>Out of the way</h3>
+      Close the window and Camber waits in the tray, so your phone can connect. A coral dot on the icon means the camera is live.
+    </td>
+  </tr>
+</table>
 
-| | |
-| --- | --- |
-| **Works with the apps you already use** | Camber registers a real Windows virtual camera called **Camber Camera**. Discord, Meet, Teams, Zoom, OBS and anything else that lists a webcam can use it. |
-| **Front or rear lens, your choice** | Switch lenses from the phone. Use the rear camera for the best sensor, or the front camera for a quick call. |
-| **Pair once, share in one tap** | Scan a single-use QR code the first time. After that, reconnecting needs no QR code, and sharing starts with **Start sharing** on the phone. |
-| **Rotates with you** | Turn the phone and the picture follows, even with Android's screen auto-rotate off. Choose **Fit** to see the whole portrait frame or **Fill** to crop to widescreen. |
-| **Adapts to your network** | Capture starts with an 8 Mbps ceiling and adapts between 2 and 12 Mbps. The target is 1080p at 30 fps, with an automatic 720p fallback when the network, phone, decoder or temperature cannot keep up. |
-| **Image presets** | **Original** adds no filter. **Natural** gently reduces noise and sharpens. **Low light** denoises harder and lifts shadows. Processing runs on your PC's GPU, and Camber falls back to Original if it can't keep pace. |
-| **Hand-gesture reactions** | Hold up a pose and Camber animates it into your video: thumbs up, hearts, balloons, confetti, fireworks, rain and lasers. Recognition runs entirely on the phone. |
-| **Keep your own microphone** | Camber carries video only. Your existing PC microphone keeps working exactly as before. |
-| **Natural by default** | Outgoing video is not mirrored, so text and signs read correctly. Mirroring the outgoing feed and mirroring only your own preview are separate switches. |
+<br>
 
-## How it works
+## Everything in the box
 
-```text
-Android camera ──► H.264 over local WebRTC ──► Windows media worker
-                                                    │  decode · image preset · reactions
-                                                    ▼
-                          protected frame handoff ──► "Camber Camera" virtual webcam ──► your meeting app
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>🎥 Video</h4>
+      Up to 1080p at 30 fps · H.264 from the phone's hardware encoder · adapts to the network · picture turns itself with the phone · front or rear camera · Original, Natural and Low light
+    </td>
+    <td width="33%" valign="top">
+      <h4>🖥️ Windows</h4>
+      A real Windows 11 camera, in every app · preview with live figures · tray icon · starts at sign-in if you like · mirror for you, for them, or both · one small program
+    </td>
+    <td width="33%" valign="top">
+      <h4>🔐 Privacy</h4>
+      Local network only · encrypted signaling and video · pinned certificates · camera only, never sound · stops on lock, sign-out and sleep · black, never frozen, when video stops
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>🎉 Reactions</h4>
+      Thumbs up and down · balloons · confetti · fireworks · rain · hearts · lasers · by click or hand pose · reduce motion
+    </td>
+    <td width="33%" valign="top">
+      <h4>📶 Connection</h4>
+      Pair once with a QR code · reconnects on its own · tells you why it stopped · warns about Public networks · lets you pick the network on PCs with several
+    </td>
+    <td width="33%" valign="top">
+      <h4>📦 Setup</h4>
+      One installer · upgrades in place · optional shortcuts · no extra runtimes · uninstall removes the camera and firewall rules
+    </td>
+  </tr>
+</table>
 
-Android app ◄──── authenticated local signaling ────► Windows host ◄──► Camber desktop app
-```
+<a id="how-to-use-it"></a>
 
-Everything stays on your local network. There is no relay server, no public STUN or TURN server and
-no account to create.
+## How to use it
 
-## Get started
+1. Install Camber on the PC with Setup, and the Android app on your phone.
+2. Put both on the same Wi-Fi. Windows must call that network **Private**.
+3. On the PC, open **Connect**; on the phone, tap **Add a PC** and scan the code.
+4. Tap **Start** on the phone, then choose **Camber Camera** in your video app. Keep your usual microphone.
 
-You need a **Windows 11 x64** PC and an **Android 10+** phone with a working camera and H.264 encoder,
-both on the same trusted Wi-Fi or router.
+The [guide](docs/GUIDE.md) covers the network, the picture settings, reactions, the tray and what to
+do when something is wrong.
 
-1. **Install on Windows.** Download `Camber-Setup-0.9.0-dev.1.exe` from the
-   [latest release](https://github.com/SanX4/Camber/releases/latest) and run it. Setup asks for
-   administrator access once, to install the virtual camera and private-network firewall rules. You
-   can choose the install folder and optional desktop and startup shortcuts. Startup only opens the tray
-   and never starts sharing.
-2. **Install on Android.** From the same release, download the APK for your phone. Most current
-   phones use `arm64-v8a`. The larger `universal` APK works on any supported phone.
-3. **Pair.** In Windows Camber open **Connect**, choose your PC's local address and create a QR code.
-   In Android Camber tap **Connect a PC** and scan it. The code is single-use and expires after two minutes.
-4. **Share.** Tap **Start sharing** on the phone, then select **Camber Camera** in your meeting app.
+<a id="careful-with-your-camera"></a>
 
-Before you install, verify the download against `SHA256SUMS.txt` on the release page. The
-[connection guide](docs/CONNECTING.md) covers every step in detail, including camera selection in
-Discord and Meet.
+## Careful with your camera
 
-### Troubleshooting: the phone says it couldn't connect
+A camera in your room should do exactly what you expect, and nothing more.
 
-The most common cause is the Windows network profile. Camber's firewall rules apply to **Private**
-networks only, so a connection marked **Public** blocks the phone and pairing times out.
+- **Only the phone starts it.** Pairing, reconnecting, the PC's buttons and settings never turn the camera on.
+- **Nothing goes online.** No account, no server, no analytics, no relay: the phone and PC talk only to each other.
+- **Encrypted, and pinned.** Signaling is TLS; video is WebRTC with DTLS-SRTP. The phone trusts only the PC whose certificate was in the code it scanned.
+- **It stops when you step away.** Leaving the app or locking the phone pauses; locking Windows, signing out or sleeping stops.
+- **No frozen faces.** One second after video stops arriving, Camber Camera shows black instead of the last frame.
+- **No sound, no recordings.** Camber never asks for the microphone, and frames exist only in memory.
 
-1. Open **Settings → Network & internet → Ethernet** (or **Wi-Fi**).
-2. Set **Network profile type** to **Private network**. Do this only on a network you trust.
-3. Create a new QR code and scan it again.
+## Download
 
-Builds after `0.9.0-dev.1` also show a warning on the Connect page when the selected adapter is Public.
-Make sure you pick the PC address on the same subnet as your phone (for example `192.168.1.x`), and
-avoid guest Wi-Fi or networks with client isolation. Never disable the Windows firewall or forward
-ports on your router.
+Get Camber from the [latest release](https://github.com/SanX4/Camber/releases/latest). It needs
+64-bit Windows 11 and Android 10 or later, on the same local network.
 
-## Reactions
+| File | What it is |
+|---|---|
+| `Camber-Setup-<version>.exe` | Installs Camber for all users of the PC (Windows asks for administrator rights once, for the camera and the firewall rules). Adds a Start menu entry and an uninstaller. Pairings and settings are in `%LOCALAPPDATA%\Camber`. |
+| `Camber-<version>-android.apk` | The phone app. Open it on the phone to install. |
+| `SHA256SUMS.txt` | Checksums of the files above. |
 
-Open **Camera → Reactions** in Windows to enable effects. Hold a pose for about a second with your
-hands clear of your face.
+What changed in each version is in the [changelog](CHANGELOG.md). Setup updates an installed copy in
+place and keeps your pairings.
 
-| Gesture | Reaction |
-| --- | --- |
-| One thumb up | Thumbs up |
-| One thumb down | Thumbs down |
-| One peace sign | Balloons |
-| Two peace signs | Confetti |
-| Two thumbs up | Fireworks |
-| Two thumbs down | Rain |
-| Two hands forming a heart | Hearts |
-| Two horns signs | Lasers |
+> [!NOTE]
+> The downloads are not code-signed yet, so Windows SmartScreen may warn the first time you run Setup
+> ("More info", then "Run anyway"), and Android asks you to allow installing the app. To check a file
+> against `SHA256SUMS.txt`, run `Get-FileHash` on it in PowerShell.
 
-Effects are drawn into the virtual camera image, so everyone on the call sees them. A reduced-motion
-mode keeps the effects still with a gentle fade. All artwork and animation is original. Details are in
-[REACTIONS](docs/REACTIONS.md).
+> [!IMPORTANT]
+> **This is an early release**, still before version 1.0. Camber has been tried on Windows 11 with a
+> Galaxy S24+. Keep your old webcam for calls that matter, and please
+> [report what breaks](https://github.com/SanX4/Camber/issues).
 
-## Privacy and security
+<a id="what-it-cannot-do-yet"></a>
 
-Camber is built so your camera is never on unless you decide it should be.
+### Known gaps
 
-- **Consent every time.** Pairing a phone does not authorize sharing. Each session needs a fresh approval on the phone.
-- **Hard privacy cutoffs.** Pause, Stop, leaving the app, locking the phone and closing Windows Camber all cut the picture off immediately. A stale heartbeat or a missing frame does the same.
-- **Pinned and encrypted.** The phone pins your PC's certificate during pairing. Signaling is authenticated, and media uses WebRTC encryption.
-- **Single-use pairing.** QR secrets expire after two minutes, work once and are rate limited.
-- **Protected on Windows.** Frames are handed to the camera through per-user, access-restricted objects, with a separate per-approval proof. Another process or account on the same PC doesn't get your picture.
-- **Nothing leaves your network.** No account, no cloud relay, no recording, no automatic crash upload. Gesture recognition and its model run on the phone, and no frame or hand landmark is uploaded or saved.
+- Windows 11 on Intel or AMD only, and Android only: no iPhone app yet.
+- Both devices must be on the same network; guest Wi-Fi and some VPNs keep them apart. No USB mode.
+- One phone at a time, at most 1080p at 30 fps, and the phone must stay in the Camber app.
+- No code signing, and the Android app is not on Google Play yet.
 
-Read the [privacy notes](docs/PRIVACY.md), [protocol](docs/PROTOCOL.md),
-[Windows owner proof](docs/WINDOWS-OWNER-PROOF.md) and [security review](docs/SECURITY-REVIEW.md).
-If you find a security problem, please report it privately to the maintainer instead of opening a
-public issue.
+The [full list](docs/LIMITATIONS.md) says exactly where the edges are.
 
-## Project status
+## Under the hood
 
-Camber is at **`0.9.0-dev.1`**, a development preview for Windows 11 x64 and Android 10+ with one active
-phone at a time.
+- **One small native program:** `Camber.exe` is written in Rust, with a [Slint](https://slint.dev) interface. It is the window, the tray, the signaling server and the video engine at once; no .NET, no browser engine.
+- **WebRTC without the weight:** [str0m](https://github.com/algesten/str0m) receives the video, Windows' Media Foundation decodes it, and the presets and reactions are drawn straight into the frame.
+- **A real Windows camera:** Camber Camera is a Media Foundation virtual camera, so every app that uses Windows' camera pipeline sees it, with no driver to install.
+- **A native phone app:** Kotlin and Jetpack Compose, hardware H.264, and Google's MediaPipe for hand poses.
+- **Tested without a phone:** the protocol and privacy rules, a real TLS server, Media Foundation encode and decode, every reaction, the camera handoff's access rules, and a software phone that pairs, streams and is stopped.
 
-- **Verified.** The hosted build runs the core policy checks, native media and camera tests, Android unit tests and package checks. Live runs on a Galaxy S24+ delivered real frames through the registered Windows camera, with privacy cutoffs measured in tens to hundreds of milliseconds.
-- **Not yet certified.** Camber makes no claim of lower latency or better image quality than other apps. Sustained-frame-rate and glass-to-glass latency benchmarks, a wider device matrix, accessibility passes, two-account isolation and full installer lifecycle testing are still open.
-- **Not yet signed.** The Windows installer is unsigned and the Android packages use a development signing key.
-- **Later.** iPhone support is deferred. The source is preserved under `mobile/ios`.
-
-See the [status page](docs/STATUS.md), [0.9 checklist](docs/CHECKLIST-0.9.md) and
-[release notes](docs/RELEASE-NOTES-0.9.0-dev.1.md).
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) describes the layout, [`docs/PROTOCOL.md`](docs/PROTOCOL.md) what the phone and PC say to each other, [`docs/DESIGN.md`](docs/DESIGN.md) the look, [`docs/DECISIONS.md`](docs/DECISIONS.md) the choices behind them, and [`ROADMAP.md`](ROADMAP.md) what comes next.
 
 ## Build from source
 
-Prerequisites: the .NET SDK pinned in `global.json`, MSVC with the Windows SDK and CMake, JDK 21,
-Gradle 9.3.1 and Android SDK 36 with build tools 36.0.0. Dependency versions and checksums are pinned
-in the project lock files and `tools/dependencies.json`.
+You need Rust (the version is pinned in `rust-toolchain.toml`; `rustup` installs it), and for Camber
+Camera the MSVC build tools with a Windows 11 SDK, CMake and Ninja.
 
 ```powershell
-./tools/bootstrap.ps1
-./tools/build.ps1 -Native -Installer                 # Windows app, native camera, installer
-./tools/build-android.ps1 -Gradle 'path/to/gradle.bat' -Bundle   # Android APKs and AAB
+cargo run --release -p camber-app
 ```
 
-Use `./tools/build.ps1 -Native -LocalCompiler -Installer` to build with the portable local compiler
-instead of Visual Studio. The build scripts never register the camera, install software or upload
-anything. Run the checks with:
+Camber Camera, built and tested into `native\build`:
 
 ```powershell
-dotnet run --project tests/Camber.Core.Tests -c Release
-./tools/build-native-local.ps1
-python tools/test_beta_evidence.py
+powershell -ExecutionPolicy Bypass -File native\build.ps1
 ```
 
-The native and policy tests use generated video and synthetic metrics. They do not stand in for testing
-with a real meeting app, phone, network or second Windows user. See
-[BETA-VALIDATION](docs/BETA-VALIDATION.md) for the full procedure.
-
-### The Rust rewrite
-
-The Windows app is being rewritten in Rust as a single `Camber.exe` with a new Slint interface. It is
-wire-compatible with the Android app and uses the same Camber Camera DLL. See [pc/README.md](pc/README.md).
+The Android app, with JDK 21 and Gradle 9.3, from `mobile\android`:
 
 ```powershell
-cargo test --workspace
-cargo build --release -p camber-app
+gradle :app:assembleInternal
 ```
 
-### Repository layout
+To make the setup program and `SHA256SUMS.txt` in `target\dist\release`, with
+[Inno Setup](https://jrsoftware.org/isinfo.php) 6.6 or later and Python:
 
-| Path | Contents |
-| --- | --- |
-| `src/` | Windows host, desktop app (WinUI 3), tray and shared consent and quality policy |
-| `pc/` | Rust rewrite of the Windows app: policy, signaling host, video engine and Slint interface |
-| `native/` | C++ WebRTC receiver, image processing, reactions and the Media Foundation virtual camera |
-| `mobile/android/` | Kotlin and Compose app, Camera2 capture, physical orientation and gesture recognition |
-| `installer/` | Inno Setup installer, firewall rules and installer tests |
-| `tools/`, `.github/workflows/` | Reproducible builds, packaging and CI |
-| `docs/` | Guides, protocol and design documents. Superseded reports live in `docs/history`. |
-| `design/brand/` | Logo and brand assets |
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\package.ps1
+```
 
-`Directory.Build.props` is the single source for the version, Android version code and installer names.
-Build output goes to a git-ignored, versioned `artifacts/` folder.
+Run the tests with `cargo test --workspace`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Acknowledgements
+## Security
 
-Camber builds on [WebRTC](https://webrtc.org/), [MediaPipe](https://ai.google.dev/edge/mediapipe), the
-Windows Media Foundation virtual camera APIs, [DirectX Tool Kit](https://github.com/microsoft/DirectXTK)
-and [QRCoder](https://github.com/codebude/QRCoder). Permitted MyCam media-source reuse keeps its original
-attribution. Full notices are in [third_party/NOTICE.md](third_party/NOTICE.md).
+Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
-## License
+## License and credits
 
-No open-source license has been selected for this repository yet, so all rights are reserved by default.
-Third-party components keep their own licenses under [third_party/licenses](third_party/licenses).
+Copyright © 2026 SanX4. All rights reserved: the source is published to read and review, and no
+open-source licence has been chosen yet. See [LICENSE](LICENSE).
 
-<div align="center">
+Camber stands on [Slint](https://slint.dev), [str0m](https://github.com/algesten/str0m),
+[rustls](https://github.com/rustls/rustls), [WebRTC](https://webrtc.org),
+[MediaPipe](https://github.com/google-ai-edge/mediapipe) and the start of
+[MyCam](https://github.com/whoissaaif/mycam)'s virtual camera. See [ATTRIBUTION.md](ATTRIBUTION.md).
+The full licences of everything built in are in [`THIRD-PARTY-LICENSES.txt`](THIRD-PARTY-LICENSES.txt),
+which comes with each download.
 
-Made for people who would rather look good on a call than buy another webcam.
-
-</div>
+Teams, Zoom, Google Meet, Discord and OBS are named only to say where Camber Camera can be used. None
+of their makers is connected with Camber or has endorsed it.

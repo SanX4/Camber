@@ -1,12 +1,17 @@
 # Local session protocol v1
 
+How the Android app and Camber.exe talk. The Rust app speaks exactly the protocol the C# app did, so
+phones paired with either keep working. Types live in `crates/camber-core/src/protocol.rs`, the
+server in `crates/camber-host/src/server.rs`, and the phone's side in
+`mobile/android/app/src/main/java/camera/camber/`.
+
 Signaling: TLS on TCP 47771, JSON UTF-8, maximum 65,536 bytes per message.
 Media: local WebRTC DTLS-SRTP, empty ICE server lists. No public STUN/TURN.
 PC certificate: self-signed RSA-3072, SHA-256 pin obtained through QR.
 
 ## Enrollment
 
-The current-user-only Windows pipe issues a QR payload containing `version`,
+The Connect page shows a QR code whose payload contains `version`,
 `pcId`, `name`, `endpoint`, `fingerprint`, `secret`, and `expiresAt`.
 `secret` is 32 random bytes encoded as 64 hexadecimal characters. Only its
 SHA-256 digest remains in the pairing service. Generating another code replaces
@@ -56,35 +61,25 @@ frames, candidates, and configuration acknowledgments cannot update the active
 session. Reconnection must preserve the selected device and a valid consent
 window; Stop and Windows lock always invalidate consent.
 
-## Local process boundaries
+## Inside the PC
 
-The UI uses newline-delimited JSON over `Camber.Control.<Windows user SID>`.
-`PipeOptions.CurrentUserOnly` restricts access. It supports status, pairing,
-configuration requests, pause, stop, resume request, revocation, and shutdown.
+Camber.exe is one process: the signaling server, the media engine and the window share memory, so
+there is no local pipe or worker protocol. The status the Camera page shows (stage, resolution,
+frame rate, decode and processing time) is measured; a value that is not known is shown as such.
 
-The host launches the native media worker with redirected standard streams.
-Local status includes `video.stage`, `offersSent`, `candidatesSent`,
-`framesPublished` and `error` for troubleshooting. These are session-stage
-diagnostics, not measured total latency or certified frame-rate statistics.
-
-### Optional reaction extension (0.2, protocol v1)
+### Optional reaction extension
 
 The phone may send `capabilities` with `gestureReactions: true`. Until that
 handshake, automatic gestures are unavailable. The PC sends `effects` with
 `enabled` and the current `generation`; this starts/stops phone analysis only.
 The phone sends `reaction` with a camelCase reaction name and the generation of
 the analyzed frame. No images or landmarks are included. The host validates the
-reaction enum, current consent, generation, effects/gesture switches and a
-four-second rate limit before forwarding a numeric reaction ID to the worker.
-The native worker independently requires matching generation and live permission.
-Stop clears active animations. Older companion apps may ignore `effects`; manual
-PC reactions remain available.
+reaction name, current consent, generation, the reaction and gesture switches and a
+four-second rate limit before the media engine draws it; the engine again requires
+the current generation and live consent. Stop clears active animations. Older phone
+apps may ignore `effects`; reactions started on the PC remain available.
 
-Local `visuals` commands contain typed `settings` (outputMirror, previewMirror,
-reactionsEnabled, gesturesEnabled, reducedMotion). Local `reaction` commands
-contain a reaction name; responses include `ok` and an actionable message.
-Commands: `permit`, `offer`, `candidate`, `configure`, `stop`. Worker events:
-`answer`, `candidate`, `frame`, `error`. Native pixels never travel over JSON.
+### Handoff to Camber Camera (frame ABI 2)
 
 The camera source validates its owner/mapping attributes during discovery, then
 creates `Global\Camber.<SID>` and a companion mutex when the Frame Server requests
@@ -101,7 +96,7 @@ Local discovery verification, a full device-mode capability envelope and future
 protocol-version negotiation remain release work. The negotiated video extension
 below is implemented without changing signaling version 1.
 
-## Optional video-quality extension (0.9, signaling v1)
+## Optional video-quality extension
 
 `capabilities` adds boolean `videoQuality`, `enhancementControls` and
 `automaticOrientation`. Missing flags disable that phone's optional control flow.
@@ -122,15 +117,11 @@ there is no rotation lock, switch or manual angle preference.
 chosen before Start is honored atomically with fresh consent. Omission retains
 legacy behavior. Stale approval cannot change the lens or grant capture.
 
-Native command `enhance` carries numeric mode 0/1/2, id and generation. Native
-`enhancementState` returns the same id/generation with requested/applied mode,
-bounded reason and processingMs. Host ignores stale IDs, older generations and
-mismatched modes. `decoderStats` supplies optional measured decodeMs and decoded
-frame dimensions/rotation, scoped to the active generation. No raw report is exported.
-
-Native image commands use a latest-settings handoff. Graphics work stays on the
-compositor thread; settings and Stop do not wait for a blocked GPU operation.
-Output enable/proof revocation still precedes clearing pending processing.
+Inside Camber.exe, preset changes carry a request id and generation; the media
+engine reports the requested and applied mode, a short reason and the processing
+time, and stale or mismatched reports are ignored. Settings reach the engine as
+latest-value handoffs, so a change or a Stop never waits behind a frame. Turning
+output off and revoking the owner proof always happen before pending work is dropped.
 
 The per-session private owner proof and **frame ABI 2** remain mandatory. Frame
 layout and mapped byte capacity are unchanged. Landscape and portrait buffers
@@ -138,4 +129,5 @@ must be even, have each dimension at most 1920 and total pixels at most 1920×10
 This accepts rotated storage without allowing a larger allocation. Rotation is
 validated cardinal frame metadata, used once for effects and final framing.
 
-Visual preference writes and native enhancement dispatch are serialized. Legacy bulk visual updates preserve the separately selected image preset. Status snapshots suppress old-session measurements/processing confirmations, and native decoder dimensions remain unknown until a valid frame arrives. Enhancement state includes a fallback flag for explicit retry UI.
+Status snapshots drop measurements from earlier sessions, and decoded dimensions stay unknown until a
+valid frame arrives. A preset that fell back is flagged so the interface can say so.

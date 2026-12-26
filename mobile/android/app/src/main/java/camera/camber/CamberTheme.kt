@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Midnight blue-black surfaces, one cobalt accent for choices and the main action, and coral only for
- * what is on air. The same tokens as the Windows app (pc/app/ui/theme.slint). No gradients.
+ * what is on air. The same tokens as the Windows app (crates/camber-app/ui/theme.slint). No gradients.
  */
 object Ink {
     val Background = Color(0xFF0B0D12)

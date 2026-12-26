@@ -1,11 +1,10 @@
-import javax.xml.parsers.DocumentBuilderFactory
-
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.plugin.compose") }
-val versionDocument=DocumentBuilderFactory.newInstance().apply {
-    setFeature("http://apache.org/xml/features/disallow-doctype-decl",true)
-}.newDocumentBuilder().parse(rootProject.file("../../Directory.Build.props"))
-val camberVersion=versionDocument.getElementsByTagName("Version").item(0).textContent
-val camberCode=versionDocument.getElementsByTagName("AndroidVersionCode").item(0).textContent.toInt()
+// Cargo.toml at the repository root holds the one version for every part of Camber.
+val cargoManifest=rootProject.file("../../Cargo.toml").readText()
+val camberVersion=Regex("""(?ms)^\[workspace\.package\][^\[]*?^version\s*=\s*"([^"]+)"""").find(cargoManifest)?.groupValues?.get(1)
+    ?: error("No workspace version in Cargo.toml")
+val camberCode=Regex("""(?m)^android-version-code\s*=\s*(\d+)""").find(cargoManifest)?.groupValues?.get(1)?.toInt()
+    ?: error("No android-version-code in Cargo.toml")
 if(providers.gradleProperty("camberBundle").isPresent)layout.buildDirectory.set(file("build-bundle"))
 android {
     namespace = "camera.camber"

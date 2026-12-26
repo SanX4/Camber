@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out pairing codes, network addresses and anything else you would not want public.
+  - type: input
+    attributes:
+      label: Camber version
+      description: On the About page on Windows.
+      placeholder: 0.10.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Phone and Android version
+      placeholder: Galaxy S24+, Android 16
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: How the PC is connected
+      options: [Wi-Fi, Ethernet cable to the same router, Not sure]
+  - type: input
+    attributes:
+      label: The app showing Camber Camera
+      placeholder: Teams, Zoom, Google Meet in Edge, Discord, OBS …
+  - type: textarea
+    attributes:
+      label: What you did, what you expected, what happened
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Screenshot

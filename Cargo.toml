@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["pc/core", "pc/host", "pc/media", "pc/app"]
+members = ["crates/camber-core", "crates/camber-host", "crates/camber-media", "crates/camber-app"]
 
 [workspace.package]
 version = "0.10.0-dev.1"
@@ -9,10 +9,15 @@ rust-version = "1.89"
 license = "LicenseRef-Proprietary"
 publish = false
 
+# The one version for every part of Camber: Camber.exe, the camera DLL, Setup and the Android app.
+# Android also needs a whole number that goes up with every release.
+[workspace.metadata.camber]
+android-version-code = 10
+
 [workspace.dependencies]
-camber-core = { path = "pc/core" }
-camber-host = { path = "pc/host" }
-camber-media = { path = "pc/media" }
+camber-core = { path = "crates/camber-core" }
+camber-host = { path = "crates/camber-host" }
+camber-media = { path = "crates/camber-media" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }

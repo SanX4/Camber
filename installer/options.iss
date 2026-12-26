@@ -1,4 +1,4 @@
-; Shared by production Setup (C# and Rust builds) and the unprivileged shortcut lifecycle fixture.
+; Shared by Setup and the unprivileged shortcut test (installer/tests).
 ; Test builds redirect only the shell folders into their own disposable folder.
 #ifndef CamberDesktopFolder
   #define CamberDesktopFolder "{commondesktop}"
@@ -8,10 +8,10 @@
 #endif
 ; The program the shortcuts open, and the argument that starts it in the tray at sign-in.
 #ifndef CamberExecutable
-  #define CamberExecutable "Camber.Desktop.exe"
+  #define CamberExecutable "Camber.exe"
 #endif
 #ifndef CamberStartupArguments
-  #define CamberStartupArguments "--startup"
+  #define CamberStartupArguments "--background"
 #endif
 [Tasks]
 Name: desktopicon; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts for all Windows users:"; Flags: unchecked
