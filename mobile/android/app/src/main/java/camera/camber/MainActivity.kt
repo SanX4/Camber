@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Graphite under transparent bars; light icons on both.
+        // Midnight under transparent bars; light icons on both.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         link = CameraLink(this, gestureUpdate={ text -> runOnUiThread { gestureFeedback=text } },videoUpdate={mode,info,height->runOnUiThread {enhancement=mode;videoStatus=info;requestedHeight=height}}) { text, active -> runOnUiThread {
             practicing=link.isPracticing;front=link.front; switching=link.switchingCamera; cameras=link.availableCameras

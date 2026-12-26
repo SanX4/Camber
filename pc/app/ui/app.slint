@@ -507,7 +507,7 @@ component ConnectPage inherits Page {
                                 HorizontalLayout { alignment: center; Logo { size: 44px; tint: Theme.accent-strong; } }
                                 Text {
                                     text: AppState.pairing-error != "" ? AppState.pairing-error : "Preparing a pairing code…";
-                                    color: #6b6257;
+                                    color: #5d6678;
                                     font-size: 13px;
                                     horizontal-alignment: center;
                                     wrap: word-wrap;
@@ -678,7 +678,7 @@ component ReactionTile inherits Rectangle {
     callback clicked;
     property <color> ink: item.id == "hearts" ? #ff6b8a
         : item.id == "thumbsUp" ? #6ac4ff
-        : item.id == "thumbsDown" ? #b79cfa
+        : item.id == "thumbsDown" ? #9aa8bd
         : item.id == "balloons" ? #ffa775
         : item.id == "confetti" ? #ffd66b
         : item.id == "fireworks" ? #ff8f6b

@@ -95,7 +95,7 @@ import kotlinx.coroutines.delay
         fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp)
 }
 
-/** A flat graphite panel with a hairline edge; the edge eases to `edge` when the state behind it changes. */
+/** A flat midnight panel with a hairline edge; the edge eases to `edge` when the state behind it changes. */
 @Composable fun Panel(modifier: Modifier = Modifier, edge: Color = Ink.Border, gap: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit) {
     val line by animateColorAsState(edge, tween(Motion.SLOW), label = "panel edge")
@@ -113,7 +113,7 @@ import kotlinx.coroutines.delay
 enum class ButtonKind { Primary, Secondary, Danger }
 
 /**
- * The one button shape in the app: a full pill. Primary is champagne, Secondary a raised graphite
+ * The one button shape in the app: a full pill. Primary is cobalt, Secondary a raised midnight
  * outline, Danger quiet red text for the way out. `loading` keeps the button's colour, shows a
  * spinner and ignores taps.
  */
@@ -173,7 +173,7 @@ enum class ButtonKind { Primary, Secondary, Danger }
 }
 
 /**
- * A row of choices with one champagne slab that glides to the chosen one. When the choice can't
+ * A row of choices with one cobalt slab that glides to the chosen one. When the choice can't
  * be changed right now the slab turns neutral, so it never reads as active.
  */
 @Composable fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit,
