@@ -45,6 +45,9 @@ struct Controller {
     address_index: usize,
     pairing: Option<(PairingPayload, i64)>,
     device_count: usize,
+    /// What the Devices page shows. Replacing its model rebuilds every row, which would also reset
+    /// a row that is asking "Remove pairing?", so it changes only when the list does.
+    devices: Vec<DeviceItem>,
     reaction_started: Option<Instant>,
     toast_until: Option<Instant>,
     pending_config: Option<(i32, i32, Instant)>,
@@ -131,7 +134,10 @@ impl Controller {
                 connected: status.connected_device.as_deref() == Some(d.id.as_str()),
             })
             .collect();
-        state.set_devices(ModelRc::new(VecModel::from(devices)));
+        if devices != self.devices {
+            state.set_devices(ModelRc::new(VecModel::from(devices.clone())));
+            self.devices = devices;
+        }
 
         // A new pairing completes the Connect flow.
         let count = status.devices.len();
@@ -356,6 +362,7 @@ fn main() -> anyhow::Result<()> {
         address_index: 0,
         pairing: None,
         device_count: 0,
+        devices: Vec::new(),
         reaction_started: None,
         toast_until: None,
         pending_config: None,
