@@ -3,9 +3,10 @@
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use tiny_skia::{FillRule, LineCap, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
-const MINT: (u8, u8, u8) = (0xd9, 0xee, 0xe5);
-const TEAL: (u8, u8, u8) = (0x22, 0x69, 0x5d);
-const LIVE: (u8, u8, u8) = (0x3d, 0xdc, 0x97);
+// The theme's graphite, champagne and on-air coral (see ui/theme.slint).
+const TILE: (u8, u8, u8) = (0x1c, 0x1a, 0x17);
+const MARK: (u8, u8, u8) = (0xd4, 0xb4, 0x83);
+const LIVE: (u8, u8, u8) = (0xff, 0x7a, 0x66);
 
 fn paint((r, g, b): (u8, u8, u8)) -> Paint<'static> {
     let mut paint = Paint::default();
@@ -50,20 +51,20 @@ fn mark(pixmap: &mut Pixmap, color: (u8, u8, u8), transform: Transform) {
     }
 }
 
-/// The app icon: a teal mark on a mint tile. `live` adds a green status dot for the tray.
+/// The app icon: a champagne mark on a graphite tile. `live` adds a coral status dot for the tray.
 pub fn icon_rgba(size: u32, live: bool) -> Vec<u8> {
     let Some(mut pixmap) = Pixmap::new(size, size) else { return vec![0; (size * size * 4) as usize] };
     let s = size as f32;
     if let Some(tile) = rounded_rect(s, s * 0.225) {
-        pixmap.fill_path(&tile, &paint(MINT), FillRule::Winding, Transform::identity(), None);
+        pixmap.fill_path(&tile, &paint(TILE), FillRule::Winding, Transform::identity(), None);
     }
     let scale = s / 256.0 * 0.82;
     let offset = (s - 256.0 * scale) / 2.0;
-    mark(&mut pixmap, TEAL, Transform::from_row(scale, 0.0, 0.0, scale, offset, offset));
+    mark(&mut pixmap, MARK, Transform::from_row(scale, 0.0, 0.0, scale, offset, offset));
     if live {
         let r = s * 0.2;
         if let Some(ring) = PathBuilder::from_circle(s - r, s - r, r) {
-            pixmap.fill_path(&ring, &paint(TEAL), FillRule::Winding, Transform::identity(), None);
+            pixmap.fill_path(&ring, &paint(TILE), FillRule::Winding, Transform::identity(), None);
         }
         if let Some(dot) = PathBuilder::from_circle(s - r, s - r, r * 0.68) {
             pixmap.fill_path(&dot, &paint(LIVE), FillRule::Winding, Transform::identity(), None);
@@ -95,7 +96,7 @@ pub fn qr_image(text: &str, scale: u32) -> anyhow::Result<Image> {
     let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(side, side);
     let pixels = buffer.make_mut_slice();
     pixels.fill(Rgba8Pixel { r: 255, g: 255, b: 255, a: 255 });
-    let dark = Rgba8Pixel { r: 0x0b, g: 0x1a, b: 0x17, a: 255 };
+    let dark = Rgba8Pixel { r: 0x14, g: 0x12, b: 0x10, a: 255 };
     for (index, color) in code.to_colors().iter().enumerate() {
         if *color != qrcode::Color::Dark {
             continue;
@@ -109,9 +110,76 @@ pub fn qr_image(text: &str, scale: u32) -> anyhow::Result<Image> {
     Ok(Image::from_rgba8(buffer))
 }
 
+/// A Windows .ico holding the app icon at each of `sizes`, as 32-bit bitmaps. Only the icon
+/// generator test writes one; build.rs embeds the result.
+#[cfg(test)]
+pub fn windows_icon(sizes: &[u32]) -> Vec<u8> {
+    let images: Vec<Vec<u8>> = sizes
+        .iter()
+        .map(|&size| {
+            let rgba = icon_rgba(size, false);
+            let mut dib = Vec::new();
+            // BITMAPINFOHEADER; the height counts the colour rows and the AND mask rows.
+            for value in [40u32, size, size * 2] {
+                dib.extend_from_slice(&value.to_le_bytes());
+            }
+            dib.extend_from_slice(&1u16.to_le_bytes());
+            dib.extend_from_slice(&32u16.to_le_bytes());
+            dib.extend_from_slice(&[0; 24]);
+            for y in (0..size).rev() {
+                for x in 0..size {
+                    let i = ((y * size + x) * 4) as usize;
+                    dib.extend_from_slice(&[rgba[i + 2], rgba[i + 1], rgba[i], rgba[i + 3]]);
+                }
+            }
+            // An all-clear AND mask: the alpha channel decides transparency.
+            let mask_row = (size.div_ceil(32) * 4) as usize;
+            dib.extend(std::iter::repeat_n(0u8, mask_row * size as usize));
+            dib
+        })
+        .collect();
+    let mut ico = Vec::new();
+    ico.extend_from_slice(&[0, 0, 1, 0]);
+    ico.extend_from_slice(&(sizes.len() as u16).to_le_bytes());
+    let mut offset = 6 + 16 * sizes.len() as u32;
+    for (&size, image) in sizes.iter().zip(&images) {
+        let side = if size >= 256 { 0 } else { size as u8 };
+        ico.extend_from_slice(&[side, side, 0, 0]);
+        ico.extend_from_slice(&1u16.to_le_bytes());
+        ico.extend_from_slice(&32u16.to_le_bytes());
+        ico.extend_from_slice(&(image.len() as u32).to_le_bytes());
+        ico.extend_from_slice(&offset.to_le_bytes());
+        offset += image.len() as u32;
+    }
+    for image in images {
+        ico.extend_from_slice(&image);
+    }
+    ico
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Regenerates assets/camber.ico, which build.rs embeds in Camber.exe:
+    /// `cargo test -p camber-app -- --ignored write_windows_icon`
+    #[test]
+    #[ignore]
+    fn write_windows_icon() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/camber.ico");
+        std::fs::create_dir_all(concat!(env!("CARGO_MANIFEST_DIR"), "/assets")).unwrap();
+        std::fs::write(path, windows_icon(&[16, 20, 24, 32, 40, 48, 64, 256])).unwrap();
+    }
+
+    #[test]
+    fn the_windows_icon_lists_every_size() {
+        let ico = windows_icon(&[16, 256]);
+        assert_eq!(&ico[..6], &[0, 0, 1, 0, 2, 0]);
+        assert_eq!((ico[6], ico[22]), (16, 0), "256 is written as 0");
+        let first = u32::from_le_bytes(ico[18..22].try_into().unwrap()) as usize;
+        assert_eq!(first, 6 + 32);
+        assert_eq!(u32::from_le_bytes(ico[first + 4..first + 8].try_into().unwrap()), 16);
+    }
 
     #[test]
     fn icons_have_the_tile_and_the_mark() {
@@ -119,9 +187,9 @@ mod tests {
         assert_eq!(rgba.len(), 64 * 64 * 4);
         let at = |x: usize, y: usize| &rgba[(y * 64 + x) * 4..(y * 64 + x) * 4 + 4];
         assert_eq!(at(0, 0)[3], 0, "rounded corners are transparent");
-        assert_eq!(&at(32, 4)[..3], &[MINT.0, MINT.1, MINT.2], "mint tile");
-        assert_eq!(at(15, 32)[..3], [TEAL.0, TEAL.1, TEAL.2], "the left of the C is teal");
-        assert_eq!(&at(32, 32)[..3], &[MINT.0, MINT.1, MINT.2], "the C is open in the middle");
+        assert_eq!(&at(32, 4)[..3], &[TILE.0, TILE.1, TILE.2], "graphite tile");
+        assert_eq!(at(15, 32)[..3], [MARK.0, MARK.1, MARK.2], "the left of the C is champagne");
+        assert_eq!(&at(32, 32)[..3], &[TILE.0, TILE.1, TILE.2], "the C is open in the middle");
         let live = icon_rgba(64, true);
         assert_eq!(&live[(51 * 64 + 51) * 4..(51 * 64 + 51) * 4 + 3], &[LIVE.0, LIVE.1, LIVE.2]);
     }

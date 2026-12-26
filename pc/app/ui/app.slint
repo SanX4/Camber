@@ -1,6 +1,6 @@
 import { ScrollView, AboutSlint } from "std-widgets.slint";
 import { Theme, Icons, Glyphs } from "theme.slint";
-import { Icon, Glyph, Logo, Button, Toggle, Segmented, Card, SectionTitle, Heading, SettingRow, Divider, StatusPill, Banner, ProgressBar, NavItem, Page } from "components.slint";
+import { Icon, Glyph, Logo, Button, Toggle, Segmented, Card, SectionTitle, Heading, SettingRow, Divider, StatusPill, Banner, ProgressBar, NavItem, Page, PageColumn } from "components.slint";
 
 export { Theme }
 
@@ -201,9 +201,9 @@ component Sidebar inherits Rectangle {
 
 component PreviewPanel inherits Rectangle {
     border-radius: 16px;
-    background: #070c0b;
+    background: Theme.media;
     border-width: 1px;
-    border-color: AppState.streaming ? Theme.accent-line : Theme.border;
+    border-color: AppState.streaming ? Theme.live-line : Theme.border;
     clip: true;
     animate border-color { duration: Theme.slow; }
 
@@ -294,17 +294,11 @@ component Stat inherits VerticalLayout {
 
 component HomePage inherits Page {
     VerticalLayout {
-        padding: 32px;
+        padding: Theme.page-pad;
         spacing: 22px;
 
-        HorizontalLayout {
-            spacing: 16px;
-            Heading { title: AppState.headline; subtitle: AppState.detail; horizontal-stretch: 1; }
-            VerticalLayout {
-                alignment: start;
-                StatusPill { text: AppState.badge; tone: AppState.tone; }
-            }
-        }
+        // The sidebar carries the status pill on every page; here the headline says it in words.
+        Heading { title: AppState.headline; subtitle: AppState.detail; }
 
         if !AppState.engine-ok: Banner {
             tone: 3;
@@ -320,8 +314,10 @@ component HomePage inherits Page {
                 horizontal-stretch: 1;
                 spacing: 16px;
                 PreviewPanel { vertical-stretch: 1; min-height: 260px; }
+                // Always one button height, so the preview's bottom edge lines up with the cards'.
                 HorizontalLayout {
                     spacing: 10px;
+                    height: 40px;
                     if AppState.live: Button {
                         kind: "danger";
                         icon: Icons.stop;
@@ -346,14 +342,6 @@ component HomePage inherits Page {
                         clicked => { AppState.navigate(1); }
                     }
                     Rectangle { horizontal-stretch: 1; }
-                    VerticalLayout {
-                        alignment: center;
-                        Text {
-                            text: "Your microphone stays as it is.";
-                            color: Theme.text-3;
-                            font-size: 12px;
-                        }
-                    }
                 }
             }
 
@@ -394,6 +382,7 @@ component HomePage inherits Page {
                 }
 
                 Card {
+                    vertical-stretch: 1;
                     SectionTitle { text: "VIDEO"; }
                     HorizontalLayout {
                         spacing: 12px;
@@ -406,7 +395,14 @@ component HomePage inherits Page {
                         Stat { label: "Processing"; value: AppState.latency; horizontal-stretch: 1; }
                     }
                 }
-                Rectangle { vertical-stretch: 1; }
+                // Level with the action row under the preview.
+                HorizontalLayout {
+                    height: 40px;
+                    spacing: 8px;
+                    alignment: center;
+                    VerticalLayout { alignment: center; Icon { data: Icons.shield; tint: Theme.text-3; size: 15px; } }
+                    Text { text: "Your microphone stays as it is."; color: Theme.text-3; font-size: 12px; vertical-alignment: center; }
+                }
             }
         }
     }
@@ -472,10 +468,9 @@ component ConnectPage inherits Page {
     ScrollView {
         width: parent.width;
         height: parent.height;
-        VerticalLayout {
-            padding: 32px;
-            spacing: 22px;
-            alignment: start;
+        PageColumn {
+            available: root.width;
+            gap: 22px;
             Heading {
                 title: "Connect a phone";
                 subtitle: "Pair once over your local network. Video never leaves your Wi-Fi.";
@@ -512,7 +507,7 @@ component ConnectPage inherits Page {
                                 HorizontalLayout { alignment: center; Logo { size: 44px; tint: Theme.accent-strong; } }
                                 Text {
                                     text: AppState.pairing-error != "" ? AppState.pairing-error : "Preparing a pairing code…";
-                                    color: #314a44;
+                                    color: #6b6257;
                                     font-size: 13px;
                                     horizontal-alignment: center;
                                     wrap: word-wrap;
@@ -539,7 +534,6 @@ component ConnectPage inherits Page {
                 VerticalLayout {
                     spacing: 20px;
                     horizontal-stretch: 1;
-                    max-width: 560px;
 
                     Card {
                         SectionTitle { text: "HOW TO PAIR"; }
@@ -610,7 +604,7 @@ component DeviceRow inherits Rectangle {
                 Text { text: root.item.name; color: Theme.text; font-size: 14.5px; font-weight: 600; overflow: elide; }
                 if root.item.connected: VerticalLayout {
                     alignment: center;
-                    StatusPill { text: "CONNECTED"; tone: 1; height: 22px; }
+                    StatusPill { text: "CONNECTED"; tone: 4; height: 22px; }
                 }
                 Rectangle { horizontal-stretch: 1; }
             }
@@ -643,10 +637,9 @@ component DevicesPage inherits Page {
     ScrollView {
         width: parent.width;
         height: parent.height;
-        VerticalLayout {
-            padding: 32px;
-            spacing: 12px;
-            alignment: start;
+        PageColumn {
+            available: root.width;
+            gap: 12px;
             HorizontalLayout {
                 padding-bottom: 10px;
                 Heading { title: "Devices"; subtitle: "Phones that may connect to this PC. Removing one signs it out at once."; horizontal-stretch: 1; }
@@ -692,6 +685,10 @@ component ReactionTile inherits Rectangle {
         : item.id == "rain" ? #8cbbdd
         : #9676ff;
     height: 112px;
+    // Every column the same width, whatever its label.
+    min-width: 120px;
+    preferred-width: 160px;
+    horizontal-stretch: 1;
     border-radius: Theme.radius;
     background: recent ? Theme.accent-soft : ta.pressed && enabled ? Theme.surface-3 : ta.has-hover && enabled ? Theme.surface-2 : Theme.surface;
     border-width: 1px;
@@ -736,10 +733,9 @@ component ReactionsPage inherits Page {
     ScrollView {
         width: parent.width;
         height: parent.height;
-        VerticalLayout {
-            padding: 32px;
-            spacing: 20px;
-            alignment: start;
+        PageColumn {
+            available: root.width;
+            gap: 20px;
             Heading {
                 title: "Reactions";
                 subtitle: "Celebrate on camera. Effects appear in every app that uses Camber Camera.";
@@ -816,10 +812,9 @@ component SettingsPage inherits Page {
     ScrollView {
         width: parent.width;
         height: parent.height;
-        VerticalLayout {
-            padding: 32px;
-            spacing: 20px;
-            alignment: start;
+        PageColumn {
+            available: root.width;
+            gap: 20px;
             Heading { title: "Settings"; subtitle: "Choices are saved on this PC and apply to every session."; }
 
             Card {
@@ -884,10 +879,9 @@ component AboutPage inherits Page {
     ScrollView {
         width: parent.width;
         height: parent.height;
-        VerticalLayout {
-            padding: 32px;
-            spacing: 20px;
-            alignment: start;
+        PageColumn {
+            available: root.width;
+            gap: 20px;
             Card {
                 pad: 28px;
                 HorizontalLayout {
@@ -896,7 +890,7 @@ component AboutPage inherits Page {
                         width: 84px;
                         height: 84px;
                         border-radius: 20px;
-                        background: Theme.mint;
+                        background: Theme.brand-tile;
                         Logo { size: 56px; tint: Theme.accent-strong; }
                     }
                     VerticalLayout {
@@ -928,9 +922,9 @@ component Toast inherits Rectangle {
     width: min(row.preferred-width, 560px);
     height: 44px;
     border-radius: 22px;
-    background: AppState.toast-error ? #3d1d1d : Theme.surface-3;
+    background: AppState.toast-error ? Theme.danger-soft : Theme.surface-3;
     border-width: 1px;
-    border-color: AppState.toast-error ? #5a2a2a : Theme.border-strong;
+    border-color: AppState.toast-error ? Theme.danger-pressed : Theme.border-strong;
     opacity: shown ? 1 : 0;
     visible: self.opacity > 0.01;
     animate opacity { duration: Theme.normal; }
