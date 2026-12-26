@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use tokio::sync::mpsc;
 
-pub use engine::{Host, HostConfig, HostStatus};
+pub use engine::{Boundary, Host, HostConfig, HostStatus};
 pub use media::{Media, MediaCommand, MediaEvent};
 
 /// Binds the port and runs the server, the media event loop and the once-a-second tick.

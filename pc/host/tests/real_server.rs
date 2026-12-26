@@ -355,7 +355,7 @@ async fn consent_configuration_presets_and_stop() {
 
     h.host.stop();
     assert!(h.host.snapshot().privacy_blocked, "PC Stop blocks live output");
-    receive(&mut socket, "stop").await;
+    assert_eq!(receive(&mut socket, "stop").await["reason"], "stoppedOnPc", "the phone learns who stopped sharing");
     assert!(h.media.commands.lock().iter().any(|c| matches!(c, MediaCommand::Stop { .. })), "Stop reaches media");
     send(&mut socket, json!({"type": "approve", "generation": initial})).await;
     receive(&mut socket, "error").await;

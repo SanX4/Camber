@@ -39,10 +39,40 @@ class CameraLink(private val context: Context, private val gestureUpdate: (Strin
         }
     }
     init { heartbeat.postDelayed(beat, 1000) }
+
+    // Reconnects on its own while Camber is in front: when it comes back to the front, and when the
+    // PC restarts, sleeps or drops off the network. It stops once the PC refuses this phone, until
+    // the user reconnects or pairs again.
+    @Volatile private var reconnectAttempt = 0
+    @Volatile private var autoReconnect = true
+    @Volatile private var closingReason: String? = null
+    private val reconnectWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val reconnect = Runnable {
+        if (!disposed && foreground && !isConnected && enrollment != null && autoReconnect)
+            reconnectWorker.execute { try { open() } catch (e: Exception) { connectionFailed(e, null, true) } }
+    }
+    private fun scheduleReconnect() {
+        if (disposed || !foreground || enrollment == null || !autoReconnect) return
+        heartbeat.removeCallbacks(reconnect)
+        heartbeat.postDelayed(reconnect, reconnectDelaySeconds(reconnectAttempt++) * 1000)
+    }
+    private val pcName get() = enrollment?.optString("name")?.takeIf { it.isNotBlank() } ?: "your PC"
+    @Synchronized private fun connectionFailed(failure: Throwable?, response: Response?, neverConnected: Boolean) {
+        isConnected = false; approvalRequested = false; releaseCamera()
+        val refused = response?.code?.let(::describeRefusal) ?: failure?.let(::describeIdentityFailure)
+        if (refused != null) autoReconnect = false
+        val unreachable = if (neverConnected && reconnectAttempt >= 3) failure?.let(::describeConnectionFailure) else null
+        update(refused ?: closingReason ?: unreachable
+            ?: if (neverConnected) "Looking for $pcName… Keep Camber open on your PC." else "Connection to $pcName lost. Reconnecting…", false)
+        scheduleReconnect()
+    }
+
     @Synchronized fun setForeground(value: Boolean) {
         if (foreground == value) return
         foreground = value
         orientation.foreground(value)
+        if (value) { if (enrollment != null && !isConnected && autoReconnect) { reconnectAttempt = 0; heartbeat.removeCallbacks(reconnect); heartbeat.post(reconnect) } }
+        else heartbeat.removeCallbacks(reconnect)
         if (!value) {
             val wasSharing = sharing || approvalRequested
             approvalRequested = false; track?.setEnabled(false)
@@ -50,12 +80,12 @@ class CameraLink(private val context: Context, private val gestureUpdate: (Strin
             releaseCamera()
             socket?.close(1000, "Out of focus"); socket = null; isConnected = false
             update(if(wasSharing) "Out of focus. Camera paused. Reconnect and tap Start to resume."
-                else if(enrollment!=null) "Connection closed. Reconnect when ready."
+                else if(enrollment!=null) "Connection closed. Camber reconnects when you come back."
                 else "Connect your phone to Camber on Windows.", false)
         }
     }
     @Synchronized private fun disconnect(reason: String) {
-        approvalRequested=false;releaseCamera();socket?.cancel();socket=null;isConnected=false;update(reason,false)
+        approvalRequested=false;releaseCamera();socket?.cancel();socket=null;isConnected=false;update(reason,false);scheduleReconnect()
     }
     private var client: OkHttpClient? = null
     private var socket: WebSocket? = null
@@ -256,8 +286,11 @@ class CameraLink(private val context: Context, private val gestureUpdate: (Strin
     }
     private fun capabilities(gesture:Boolean)=JSONObject().put("gestureReactions",gesture).put("sessionLease",true)
         .put("videoQuality",true).put("enhancementControls",true).put("automaticOrientation",orientation.available)
-    fun connect() {
+    /** A connection the user asked for: it also lifts a stop from an earlier refusal. */
+    fun connect() { autoReconnect = true; reconnectAttempt = 0; open() }
+    private fun open() {
         if(disposed) return
+        heartbeat.removeCallbacks(reconnect)
         val info = enrollment ?: run { update("Scan a pairing code on your PC.", false); return }
         isConnected=false
         client = pinnedClient(info.getString("endpoint"), info.getString("fingerprint"))
@@ -265,21 +298,21 @@ class CameraLink(private val context: Context, private val gestureUpdate: (Strin
         val request = Request.Builder().url(info.getString("endpoint").replaceFirst("https://", "wss://") + "/session")
             .header("X-Camber-Device", info.getString("id")).header("Authorization", "Bearer " + info.getString("token")).build()
         socket = client!!.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) { if(webSocket !== socket || !foreground) {webSocket.cancel();return};isConnected=true;lastPong=android.os.SystemClock.elapsedRealtime();send("capabilities", capabilities(true)); update("Connected to ${info.getString("name")}. Tap Start to share.", false) }
+            override fun onOpen(webSocket: WebSocket, response: Response) { if(webSocket !== socket || !foreground) {webSocket.cancel();return};isConnected=true;reconnectAttempt=0;closingReason=null;heartbeat.removeCallbacks(reconnect);lastPong=android.os.SystemClock.elapsedRealtime();send("capabilities", capabilities(true)); update("Connected to ${info.getString("name")}. Tap Start to share.", false) }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 if (webSocket !== socket) return
                 if (text.length > 65536) { webSocket.cancel(); return }
                 try { message(JSONObject(text)) } catch (e: Exception) { releaseCamera(); update(e.message ?: "Camera connection failed", false) }
             }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { if (webSocket === socket) { val neverConnected=!isConnected;isConnected=false;approvalRequested = false; releaseCamera(); update((if(neverConnected) describeConnectionFailure(t) else null) ?: "Connection lost. Reconnect to your PC.", false) } }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (webSocket === socket) { isConnected=false;approvalRequested = false; releaseCamera(); update("Camera disconnected.", false) } }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { if (webSocket === socket) connectionFailed(t, response, !isConnected) }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (webSocket === socket) connectionFailed(null, null, false) }
         })
     }
     private fun send(type: String, data: JSONObject = JSONObject()) { data.put("type", type); data.put("generation", generation); socket?.send(data.toString()) }
     fun start() { if(!foreground || !isConnected) {update("Out of focus or disconnected. Reconnect before sharing.",false);return}; approvalRequested = true; send("approve",JSONObject().put("camera",if(front) "front" else "back")) }
     @Synchronized fun pause() { approvalRequested = false; track?.setEnabled(false); send("pause"); releaseCamera(); update("Camera paused. No video is being shared.", false) }
     @Synchronized fun stop() { approvalRequested = false; track?.setEnabled(false); send("stop"); releaseCamera(); update("Camera stopped. Tap Start to share again.", false) }
-    fun forget() { stop(); socket?.cancel(); store.clear(); enrollment = null; update("Pairing removed from this phone.", false) }
+    fun forget() { heartbeat.removeCallbacks(reconnect); stop(); socket?.cancel(); store.clear(); enrollment = null; update("Pairing removed from this phone.", false) }
     private fun message(j: JSONObject) {
         if (j.has("state") && j.getString("type") in listOf("state", "pause", "stop", "error")) generation = j.getJSONObject("state").getLong("generation")
         when (j.getString("type")) {
@@ -313,7 +346,15 @@ class CameraLink(private val context: Context, private val gestureUpdate: (Strin
                 val c = IceCandidate(j.getString("sdpMid"), j.getInt("sdpMLineIndex"), j.getString("candidate"))
                 synchronized(queuedCandidates) { if (remoteReady) peer?.addIceCandidate(c) else if(queuedCandidates.size<128) queuedCandidates.add(c) else throw IllegalStateException("Video negotiation exceeded its limits") }
             }
-            "pause", "stop" -> { approvalRequested = false; releaseCamera(); update("Camera stopped on your PC. Tap Start to share again.", false) }
+            "pause", "stop" -> {
+                approvalRequested = false; releaseCamera()
+                val reason = j.optString("reason").ifEmpty { null }
+                val text = describeStop(reason, j.optJSONObject("state")?.optString("message"))
+                if (reason == "pairingRemoved") autoReconnect = false
+                // The PC closes the connection right after these; keep its words instead of "connection lost".
+                if (reason in listOf("pcClosed", "pairingRemoved", "connectionExpired")) closingReason = text
+                update(text, false)
+            }
             "resumeRequested" -> update("Your PC requests video. Tap Start to approve.", false)
             "error" -> { releaseCamera(); update(j.getString("message"), false) }
             "configure" -> configure(j.getJSONObject("command"))
@@ -456,5 +497,5 @@ class CameraLink(private val context: Context, private val gestureUpdate: (Strin
         override fun onRenegotiationNeeded() {}
         override fun onAddTrack(receiver: RtpReceiver, streams: Array<out MediaStream>) {}
     }
-    fun dispose() { disposed=true;foreground=false; heartbeat.removeCallbacks(beat);stop(); orientation.close(); gestures.close(); val oldSocket=socket;socket=null;oldSocket?.cancel(); client?.dispatcher?.executorService?.shutdown(); cleanupWorker.execute {egl.release()};cleanupWorker.shutdown() }
+    fun dispose() { disposed=true;foreground=false; heartbeat.removeCallbacks(beat);heartbeat.removeCallbacks(reconnect);reconnectWorker.shutdown();stop(); orientation.close(); gestures.close(); val oldSocket=socket;socket=null;oldSocket?.cancel(); client?.dispatcher?.executorService?.shutdown(); cleanupWorker.execute {egl.release()};cleanupWorker.shutdown() }
 }

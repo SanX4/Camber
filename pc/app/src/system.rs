@@ -5,6 +5,8 @@
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
+use camber_host::Boundary;
+
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, ERROR_NO_MORE_FILES, GetLastError, HANDLE, HWND, LPARAM, LRESULT, WAIT_ABANDONED_0,
     WAIT_OBJECT_0, WPARAM,
@@ -246,8 +248,8 @@ pub fn style_title_bar(hwnd: isize) {
 /// What the session monitor reports.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SessionEvent {
-    /// Sharing must stop now, with this reason.
-    Boundary(&'static str),
+    /// Sharing must stop now.
+    Boundary(Boundary),
     /// The user is back (unlock, reconnect or wake). Windows discards what was drawn while the
     /// session was away, so windows must paint again.
     Returned,
@@ -266,19 +268,17 @@ const WTS_SESSION_UNLOCK: usize = 0x8;
 const PBT_APMRESUMESUSPEND: usize = 0x7;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 
-pub const LOCKED: &str = "Windows locked or suspended. Start again on your phone.";
-
 /// Maps a window message to what it means for sharing, if anything.
 fn classify(message: u32, wparam: usize) -> Option<SessionEvent> {
     match message {
         WM_WTSSESSION_CHANGE => match wparam {
-            WTS_SESSION_LOCK | WTS_SESSION_LOGOFF | WTS_CONSOLE_DISCONNECT | WTS_REMOTE_DISCONNECT => Some(SessionEvent::Boundary(LOCKED)),
+            WTS_SESSION_LOCK | WTS_SESSION_LOGOFF | WTS_CONSOLE_DISCONNECT | WTS_REMOTE_DISCONNECT => Some(SessionEvent::Boundary(Boundary::Locked)),
             WTS_SESSION_UNLOCK | WTS_CONSOLE_CONNECT | WTS_REMOTE_CONNECT => Some(SessionEvent::Returned),
             _ => None,
         },
-        WM_POWERBROADCAST if wparam == PBT_APMSUSPEND as usize => Some(SessionEvent::Boundary(LOCKED)),
+        WM_POWERBROADCAST if wparam == PBT_APMSUSPEND as usize => Some(SessionEvent::Boundary(Boundary::Locked)),
         WM_POWERBROADCAST if matches!(wparam, PBT_APMRESUMESUSPEND | PBT_APMRESUMEAUTOMATIC) => Some(SessionEvent::Returned),
-        WM_ENDSESSION if wparam != 0 => Some(SessionEvent::Boundary("Windows is signing out. Camber stopped sharing.")),
+        WM_ENDSESSION if wparam != 0 => Some(SessionEvent::Boundary(Boundary::SigningOut)),
         _ => None,
     }
 }
@@ -427,10 +427,10 @@ mod tests {
 
     #[test]
     fn lock_and_sleep_stop_sharing_and_coming_back_repaints() {
-        assert_eq!(classify(WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK), Some(SessionEvent::Boundary(LOCKED)));
-        assert_eq!(classify(WM_WTSSESSION_CHANGE, WTS_REMOTE_DISCONNECT), Some(SessionEvent::Boundary(LOCKED)));
-        assert_eq!(classify(WM_POWERBROADCAST, PBT_APMSUSPEND as usize), Some(SessionEvent::Boundary(LOCKED)));
-        assert!(matches!(classify(WM_ENDSESSION, 1), Some(SessionEvent::Boundary(_))));
+        assert_eq!(classify(WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK), Some(SessionEvent::Boundary(Boundary::Locked)));
+        assert_eq!(classify(WM_WTSSESSION_CHANGE, WTS_REMOTE_DISCONNECT), Some(SessionEvent::Boundary(Boundary::Locked)));
+        assert_eq!(classify(WM_POWERBROADCAST, PBT_APMSUSPEND as usize), Some(SessionEvent::Boundary(Boundary::Locked)));
+        assert_eq!(classify(WM_ENDSESSION, 1), Some(SessionEvent::Boundary(Boundary::SigningOut)));
         assert_eq!(classify(WM_ENDSESSION, 0), None);
         for back in [WTS_SESSION_UNLOCK, WTS_CONSOLE_CONNECT, WTS_REMOTE_CONNECT] {
             assert_eq!(classify(WM_WTSSESSION_CHANGE, back), Some(SessionEvent::Returned));
