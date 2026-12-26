@@ -43,6 +43,32 @@ pub struct HostConfig {
     pub loopback_only: bool,
 }
 
+/// A Windows event that ends sharing at once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Boundary {
+    /// Lock, console or remote disconnect, or sleep.
+    Locked,
+    /// Sign-out or shutdown.
+    SigningOut,
+}
+
+impl Boundary {
+    pub fn message(self) -> &'static str {
+        match self {
+            Boundary::Locked => "Windows locked or went to sleep. Start again on your phone.",
+            Boundary::SigningOut => "Windows is signing out. Camber stopped sharing.",
+        }
+    }
+
+    /// The reason code the phone receives with `stop`.
+    pub fn code(self) -> &'static str {
+        match self {
+            Boundary::Locked => "windowsLocked",
+            Boundary::SigningOut => "windowsSigningOut",
+        }
+    }
+}
+
 impl HostConfig {
     pub fn from_environment() -> Self {
         let port = std::env::var("CAMBER_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(camber_core::PORT);
@@ -282,13 +308,15 @@ impl Host {
 
     // ---------------------------------------------------------------- shared actions
 
-    fn privacy_stop(&self, reason: &str) {
+    /// Ends consent. `code` tells the phone why, so it can word the stop from its own side;
+    /// phones that predate it ignore the field.
+    fn privacy_stop(&self, reason: &str, code: &str) {
         let state = self.session.stop(reason);
         self.reactions.reset();
         *self.last_reaction.lock() = None;
         self.pending.clear();
         self.media.send(MediaCommand::Stop { generation: state.generation });
-        self.send_phone(json!({"type": "stop", "state": state}));
+        self.send_phone(json!({"type": "stop", "state": state, "reason": code}));
         self.send_video_settings();
         self.changed();
     }
@@ -463,17 +491,15 @@ impl Host {
                 }
             }
             "pause" => {
-                let reason = if message.get("reason").and_then(Value::as_str) == Some("outOfFocus") {
-                    "Out of focus. Camera paused on your phone."
-                } else {
-                    messages::PAUSED
-                };
+                let out_of_focus = message.get("reason").and_then(Value::as_str) == Some("outOfFocus");
+                let (reason, code) =
+                    if out_of_focus { ("Out of focus. Camera paused on your phone.", "outOfFocus") } else { (messages::PAUSED, "pausedOnPhone") };
                 let state = self.session.pause(reason);
                 self.media.send(MediaCommand::Stop { generation: state.generation });
-                self.send_phone(json!({"type": "pause", "state": state}));
+                self.send_phone(json!({"type": "pause", "state": state, "reason": code}));
                 self.send_video_settings();
             }
-            "stop" => self.privacy_stop("Stopped on your phone. Start again to share."),
+            "stop" => self.privacy_stop("Stopped on your phone. Start again to share.", "stoppedOnPhone"),
             "selectCamera" | "selectQuality" => {
                 let snapshot = self.session.snapshot();
                 if !snapshot.is_live() || generation(message)? != snapshot.generation {
@@ -579,7 +605,7 @@ impl Host {
             }
             MediaEvent::OwnershipError { generation, message } => {
                 if generation == self.session.generation() {
-                    self.privacy_stop(&message);
+                    self.privacy_stop(&message, "pcError");
                 }
             }
             MediaEvent::Answer { sdp, generation } => {
@@ -591,7 +617,7 @@ impl Host {
                 }));
             }
             MediaEvent::Error { message } => self.send_phone(json!({"type": "error", "message": message})),
-            MediaEvent::Stopped => self.privacy_stop("Media engine stopped. Restart Camber."),
+            MediaEvent::Stopped => self.privacy_stop("Media engine stopped. Restart Camber.", "pcError"),
         }
         self.changed();
     }
@@ -600,7 +626,7 @@ impl Host {
     pub fn tick(&self) {
         let connected = self.phone.lock().is_some();
         if connected && self.now_ms() - self.last_phone_beat.load(Ordering::Relaxed) > PHONE_TIMEOUT_MS {
-            self.privacy_stop("Phone connection expired. Sharing stopped.");
+            self.privacy_stop("Phone connection expired. Sharing stopped.", "connectionExpired");
             self.abort_phone();
         }
         if self.media.available() {
@@ -647,7 +673,7 @@ impl Host {
     pub fn pause(&self) {
         let state = self.session.pause(messages::PAUSED);
         self.media.send(MediaCommand::Stop { generation: state.generation });
-        self.send_phone(json!({"type": "pause", "state": state}));
+        self.send_phone(json!({"type": "pause", "state": state, "reason": "pausedOnPc"}));
         self.send_video_settings();
         self.changed();
     }
@@ -657,18 +683,18 @@ impl Host {
     }
 
     pub fn stop(&self) {
-        self.privacy_stop("Stopped on this PC. Start again on your phone.");
+        self.privacy_stop("Stopped on this PC. Start again on your phone.", "stoppedOnPc");
     }
 
-    pub fn privacy_boundary(&self, reason: &str) {
-        self.privacy_stop(reason);
+    pub fn privacy_boundary(&self, boundary: Boundary) {
+        self.privacy_stop(boundary.message(), boundary.code());
     }
 
     pub fn revoke(&self, device_id: &str) -> Result<()> {
         self.store.revoke(device_id)?;
         let active = self.phone.lock().as_ref().is_some_and(|p| p.device_id == device_id);
         if active {
-            self.privacy_stop("Pairing was removed on this PC.");
+            self.privacy_stop("Pairing was removed on this PC.", "pairingRemoved");
             self.abort_phone();
         }
         self.changed();
@@ -695,7 +721,7 @@ impl Host {
     }
 
     pub fn shutdown(&self) {
-        self.privacy_stop("Camber closed.");
+        self.privacy_stop("Camber closed.", "pcClosed");
         self.abort_phone();
     }
 

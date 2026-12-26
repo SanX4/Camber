@@ -41,6 +41,10 @@ pub fn summarize(status: &HostStatus, server_error: Option<&str>) -> Summary {
         }
         SessionPhase::Paused => summary("Your camera is paused.", "Nothing is being shared. Resume on your phone when you're ready.", "PAUSED", 2),
         _ if live => summary("Connecting video…", "Your phone approved sharing. The picture appears in a moment.", "CONNECTING", 2),
+        // Say why sharing ended (Windows locked, stopped on the phone, ...) until the phone starts again.
+        SessionPhase::Stopped | SessionPhase::Interrupted | SessionPhase::Error if connected && !state.message.is_empty() => {
+            summary("Sharing stopped.", &state.message, "READY", 0)
+        }
         _ if connected => summary("Your phone is ready.", "Tap Start sharing in Camber on your phone. Keep the app open.", "READY", 0),
         SessionPhase::Stopped | SessionPhase::Interrupted | SessionPhase::Error if !state.message.is_empty() => {
             summary("Your camera stays yours.", &state.message, "CAMERA OFF", 0)
@@ -196,6 +200,17 @@ mod tests {
         let summary = summarize(&broken, None);
         assert_eq!((summary.tone, summary.detail.as_str()), (3, "Camber Camera is not installed."));
         assert_eq!(summarize(&status(SessionPhase::Ready, false, false), Some("Port 47771 is in use.")).tone, 3);
+    }
+
+    #[test]
+    fn a_connected_phone_hears_why_sharing_stopped() {
+        let mut stopped = status(SessionPhase::Stopped, false, true);
+        stopped.state.message = camber_host::Boundary::Locked.message().into();
+        let summary = summarize(&stopped, None);
+        assert_eq!((summary.headline.as_str(), summary.detail.as_str(), summary.live), ("Sharing stopped.", stopped.state.message.as_str(), false));
+        let mut waiting = status(SessionPhase::AwaitingApproval, false, true);
+        waiting.state.message = "Tap Start on your phone to approve camera sharing.".into();
+        assert_eq!(summarize(&waiting, None).headline, "Your phone is ready.");
     }
 
     #[test]

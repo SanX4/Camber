@@ -40,6 +40,17 @@ Host messages: `state`, `approved`, `answer`, `candidate`, `configure`, `pause`,
 `stop`, `resumeRequested`, `pong`, `error`. A resume request cannot itself start
 a phone camera. Only a new phone Start action sends approval.
 
+Host `pause` and `stop` carry a `reason` code so the phone can say why sharing
+ended: `pausedOnPc`, `pausedOnPhone`, `outOfFocus`, `stoppedOnPc`,
+`stoppedOnPhone`, `windowsLocked`, `windowsSigningOut`, `connectionExpired`,
+`pairingRemoved`, `pcClosed` or `pcError` (the state's `message` holds the
+detail). Phones treat a missing or unknown code as a general PC stop.
+
+Phones reconnect on their own while Camber is in front, backing off from 1 s to
+15 s between attempts. They stop retrying when the PC answers 401 (the pairing
+was removed), 409 (another phone is connected) or presents a different
+certificate, until the user reconnects or pairs again.
+
 The generation increments across privacy boundaries. An old generation's
 frames, candidates, and configuration acknowledgments cannot update the active
 session. Reconnection must preserve the selected device and a valid consent
