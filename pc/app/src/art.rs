@@ -3,9 +3,9 @@
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use tiny_skia::{FillRule, LineCap, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
-// The theme's graphite, champagne and on-air coral (see ui/theme.slint).
-const TILE: (u8, u8, u8) = (0x1c, 0x1a, 0x17);
-const MARK: (u8, u8, u8) = (0xd4, 0xb4, 0x83);
+// The theme's midnight, cobalt and on-air coral (see ui/theme.slint).
+const TILE: (u8, u8, u8) = (0x15, 0x18, 0x20);
+const MARK: (u8, u8, u8) = (0x7a, 0xa2, 0xff);
 const LIVE: (u8, u8, u8) = (0xff, 0x7a, 0x66);
 
 fn paint((r, g, b): (u8, u8, u8)) -> Paint<'static> {
@@ -51,7 +51,7 @@ fn mark(pixmap: &mut Pixmap, color: (u8, u8, u8), transform: Transform) {
     }
 }
 
-/// The app icon: a champagne mark on a graphite tile. `live` adds a coral status dot for the tray.
+/// The app icon: a cobalt mark on a midnight tile. `live` adds a coral status dot for the tray.
 pub fn icon_rgba(size: u32, live: bool) -> Vec<u8> {
     let Some(mut pixmap) = Pixmap::new(size, size) else { return vec![0; (size * size * 4) as usize] };
     let s = size as f32;
@@ -96,7 +96,7 @@ pub fn qr_image(text: &str, scale: u32) -> anyhow::Result<Image> {
     let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(side, side);
     let pixels = buffer.make_mut_slice();
     pixels.fill(Rgba8Pixel { r: 255, g: 255, b: 255, a: 255 });
-    let dark = Rgba8Pixel { r: 0x14, g: 0x12, b: 0x10, a: 255 };
+    let dark = Rgba8Pixel { r: 0x0e, g: 0x11, b: 0x18, a: 255 };
     for (index, color) in code.to_colors().iter().enumerate() {
         if *color != qrcode::Color::Dark {
             continue;
@@ -187,8 +187,8 @@ mod tests {
         assert_eq!(rgba.len(), 64 * 64 * 4);
         let at = |x: usize, y: usize| &rgba[(y * 64 + x) * 4..(y * 64 + x) * 4 + 4];
         assert_eq!(at(0, 0)[3], 0, "rounded corners are transparent");
-        assert_eq!(&at(32, 4)[..3], &[TILE.0, TILE.1, TILE.2], "graphite tile");
-        assert_eq!(at(15, 32)[..3], [MARK.0, MARK.1, MARK.2], "the left of the C is champagne");
+        assert_eq!(&at(32, 4)[..3], &[TILE.0, TILE.1, TILE.2], "midnight tile");
+        assert_eq!(at(15, 32)[..3], [MARK.0, MARK.1, MARK.2], "the left of the C is cobalt");
         assert_eq!(&at(32, 32)[..3], &[TILE.0, TILE.1, TILE.2], "the C is open in the middle");
         let live = icon_rgba(64, true);
         assert_eq!(&live[(51 * 64 + 51) * 4..(51 * 64 + 51) * 4 + 3], &[LIVE.0, LIVE.1, LIVE.2]);

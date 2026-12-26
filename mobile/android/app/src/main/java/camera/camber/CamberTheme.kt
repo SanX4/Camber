@@ -17,23 +17,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Warm graphite surfaces, one champagne accent for choices and the main action, and coral only for
+ * Midnight blue-black surfaces, one cobalt accent for choices and the main action, and coral only for
  * what is on air. The same tokens as the Windows app (pc/app/ui/theme.slint). No gradients.
  */
 object Ink {
-    val Background = Color(0xFF0E0D0C)
-    val Surface = Color(0xFF181715)
-    val Surface2 = Color(0xFF201E1B)
-    val Surface3 = Color(0xFF2A2724)
-    val Border = Color(0xFF272522)
-    val BorderStrong = Color(0xFF3A3632)
-    val Text = Color(0xFFF5F2ED)
-    val Text2 = Color(0xFFB8B1A7)
-    val Text3 = Color(0xFF8A8378)
-    val Accent = Color(0xFFD4B483)
-    val AccentSoft = Color(0xFF2A2419)
-    val AccentLine = Color(0xFF54452E)
-    val OnAccent = Color(0xFF1B150C)
+    val Background = Color(0xFF0B0D12)
+    val Surface = Color(0xFF13161D)
+    val Surface2 = Color(0xFF191D26)
+    val Surface3 = Color(0xFF222733)
+    val Border = Color(0xFF20242E)
+    val BorderStrong = Color(0xFF2F3542)
+    val Text = Color(0xFFEEF1F6)
+    val Text2 = Color(0xFFAAB2C0)
+    val Text3 = Color(0xFF7C8597)
+    val Accent = Color(0xFF7AA2FF)
+    val AccentSoft = Color(0xFF141C2E)
+    val AccentLine = Color(0xFF2A3D66)
+    val OnAccent = Color(0xFF08101F)
     val Live = Color(0xFFFF7A66)
     val LiveSoft = Color(0xFF3A1E19)
     val LiveLine = Color(0xFF6A3128)
