@@ -7,6 +7,7 @@ slint::include_modules!();
 
 mod art;
 mod bridge;
+mod graphics;
 mod system;
 
 use std::cell::RefCell;
@@ -320,8 +321,26 @@ fn build_tray() -> Option<Tray> {
     Some(Tray { icon, open, stop, quit, live: false })
 }
 
+/// Runs a command that Setup or the uninstaller passes and returns its exit code, or `None` to
+/// start Camber normally. None of these opens a window or touches pairing data.
+fn setup_command(argument: Option<&str>) -> Option<i32> {
+    match argument? {
+        // Ask this session's Camber to quit; one with an active camera session declines.
+        "--shutdown" => Some(system::request_shutdown(Duration::from_secs(10)).exit_code()),
+        // Whether Camber, or the earlier C# build, runs on any Windows account.
+        "--check-running" => Some(system::check_running()),
+        // Remove this user's Camber Camera registration, which otherwise outlives Camber.
+        "--remove-camera" => Some(if camber_media::camera::remove_registration().is_ok() { 0 } else { 1 }),
+        _ => None,
+    }
+}
+
 fn main() -> anyhow::Result<()> {
+    if let Some(code) = setup_command(std::env::args().nth(1).as_deref()) {
+        std::process::exit(code);
+    }
     let Some(_instance) = system::claim_instance() else { return Ok(()) };
+    graphics::choose_renderer();
     let background = std::env::args().any(|a| a == "--background");
 
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).thread_name("camber-host").enable_all().build()?;
@@ -526,11 +545,31 @@ fn main() -> anyhow::Result<()> {
         let _ = weak.upgrade_in_event_loop(|ui| show_window(&ui));
     });
 
+    // Setup asks Camber to quit before it replaces files. An active camera session is never
+    // interrupted: Camber stays, tells Setup, and shows why.
+    let quit_declined = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (quit_host, declined) = (host.clone(), quit_declined.clone());
+    system::on_quit_request(move || {
+        let (host, declined) = (quit_host.clone(), declined.clone());
+        let _ = slint::invoke_from_event_loop(move || {
+            if host.snapshot().approved {
+                system::decline_quit();
+                declined.store(true, std::sync::atomic::Ordering::Relaxed);
+            } else {
+                let _ = slint::quit_event_loop();
+            }
+        });
+    });
+
     let (weak, c) = (ui.as_weak(), controller.clone());
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::Repeated, Duration::from_millis(16), move || {
         let Some(ui) = weak.upgrade() else { return };
         let mut c = c.borrow_mut();
+        if quit_declined.swap(false, std::sync::atomic::Ordering::Relaxed) {
+            show_window(&ui);
+            c.toast(&ui, "Camber is sharing, so it stayed open for Setup. Stop sharing, then quit Camber.", true);
+        }
         c.tick(&ui);
         while let Ok(event) = TrayIconEvent::receiver().try_recv() {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } | TrayIconEvent::DoubleClick { .. } =
