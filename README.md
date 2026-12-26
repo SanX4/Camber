@@ -16,13 +16,13 @@
   <img alt="License: all rights reserved" src="https://img.shields.io/badge/license-all%20rights%20reserved-3a3a3a?style=flat-square">
   <img alt="Status: early release" src="https://img.shields.io/badge/status-early%20release-d69e2e?style=flat-square">
   <br>
-  <a href="https://github.com/SanX4/Camber/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/SanX4/Camber?include_prereleases&style=flat-square&label=release&color=3f63c4"></a>
+  <a href="https://github.com/SanX4/Camber/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/SanX4/Camber?include_prereleases&style=flat-square&label=release&color=3f63c4"></a>
   <a href="https://github.com/SanX4/Camber/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/SanX4/Camber/total?style=flat-square&color=3f63c4"></a>
   <a href="https://github.com/SanX4/Camber/actions/workflows/checks.yml"><img alt="Checks" src="https://img.shields.io/github/actions/workflow/status/SanX4/Camber/checks.yml?style=flat-square&label=checks"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SanX4/Camber/releases/latest"><b>⬇ Download for Windows and Android</b></a> ·
+  <a href="https://github.com/SanX4/Camber/releases"><b>⬇ Download for Windows and Android</b></a> ·
   <a href="#features">Features</a> ·
   <a href="#everything-in-the-box">Everything in the box</a> ·
   <a href="#careful-with-your-camera">Your privacy</a> ·
@@ -179,7 +179,7 @@ A camera in your room should do exactly what you expect, and nothing more.
 
 ## Download
 
-Get Camber from the [latest release](https://github.com/SanX4/Camber/releases/latest). It needs
+Get Camber from the [releases page](https://github.com/SanX4/Camber/releases). It needs
 64-bit Windows 11 and Android 10 or later, on the same local network.
 
 | File | What it is |
@@ -187,6 +187,11 @@ Get Camber from the [latest release](https://github.com/SanX4/Camber/releases/la
 | `Camber-Setup-<version>.exe` | Installs Camber for all users of the PC (Windows asks for administrator rights once, for the camera and the firewall rules). Adds a Start menu entry and an uninstaller. Pairings and settings are in `%LOCALAPPDATA%\Camber`. |
 | `Camber-<version>-android.apk` | The phone app. Open it on the phone to install. |
 | `SHA256SUMS.txt` | Checksums of the files above. |
+
+> [!NOTE]
+> **The Rust version described here is not released yet.** The download today is 0.9.0-dev.1, the
+> earlier Windows app (with its Android app as `Camber-0.9.0-dev.1-<abi>-internal.apk`). To try this
+> version now, [build it from source](#build-from-source). It will be released as 0.10.0-dev.1.
 
 What changed in each version is in the [changelog](CHANGELOG.md). Setup updates an installed copy in
 place and keeps your pairings.

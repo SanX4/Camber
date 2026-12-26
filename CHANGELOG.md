@@ -7,7 +7,8 @@ release may change how things work.
 
 ## [Unreleased]
 
-## [0.10.0-dev.1] - 2026-12-26
+To be released as 0.10.0-dev.1, the version in `Cargo.toml`. Until then the
+download is 0.9.0-dev.1; build from source to try this one.
 
 The Windows app, rewritten in Rust. Phones paired with 0.9 keep working, and
 Setup updates a 0.9 installation in place.
@@ -56,6 +57,5 @@ Setup updates a 0.9 installation in place.
 The first development build: an Android app, a C# Windows app with a C++ media
 worker, Camber Camera and Setup.
 
-[Unreleased]: https://github.com/SanX4/Camber/compare/v0.10.0-dev.1...HEAD
-[0.10.0-dev.1]: https://github.com/SanX4/Camber/compare/v0.9.0-dev.1...v0.10.0-dev.1
+[Unreleased]: https://github.com/SanX4/Camber/compare/v0.9.0-dev.1...HEAD
 [0.9.0-dev.1]: https://github.com/SanX4/Camber/releases/tag/v0.9.0-dev.1

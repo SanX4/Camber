@@ -19,9 +19,14 @@ Also offer this Android app, renamed Camber-<version>-android.apk.
 
 .PARAMETER SkipBuild
 Package the Camber.exe and Camber.Camera.dll already in target\dist instead of building them again.
+
+.PARAMETER Sign
+Sign Camber.exe, Camber.Camera.dll and Setup with signtool and the certificate whose SHA-1
+thumbprint is in CAMBER_SIGNING_CERT_SHA1, and check the signatures. Without it the files are
+unsigned, as early releases are.
 #>
 [CmdletBinding()]
-param([string]$NativeDirectory, [string]$CompilerRoot, [string]$AndroidApk, [switch]$SkipBuild)
+param([string]$NativeDirectory, [string]$CompilerRoot, [string]$AndroidApk, [switch]$SkipBuild, [switch]$Sign)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -100,6 +105,13 @@ Write-Text $readme (Join-Path $stage 'README.txt')
 Write-Text ([IO.File]::ReadAllText((Join-Path $repo 'LICENSE'))) (Join-Path $stage 'LICENSE.txt')
 Write-Text ([IO.File]::ReadAllText((Join-Path $repo 'THIRD-PARTY-LICENSES.txt'))) (Join-Path $stage 'THIRD-PARTY-LICENSES.txt')
 
+if ($Sign -and -not $env:CAMBER_SIGNING_CERT_SHA1) { throw 'Set CAMBER_SIGNING_CERT_SHA1 to the signing certificate thumbprint.' }
+function Set-Signature([string]$Path) {
+    Invoke-Checked "Signing $(Split-Path -Leaf $Path)" { signtool sign /sha1 $env:CAMBER_SIGNING_CERT_SHA1 /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $Path }
+    Invoke-Checked "Checking the signature of $(Split-Path -Leaf $Path)" { signtool verify /pa /all $Path }
+}
+if ($Sign) { foreach ($binary in 'Camber.exe', 'Camber.Camera.dll') { Set-Signature (Join-Path $stage $binary) } }
+
 # Checks on what Setup will install.
 $exe = Join-Path $stage 'Camber.exe'
 foreach ($binary in $exe, (Join-Path $stage 'Camber.Camera.dll')) {
@@ -120,6 +132,7 @@ try {
 } finally {
     Pop-Location
 }
+if ($Sign) { Set-Signature (Join-Path $release "Camber-Setup-$version.exe") }
 
 if ($AndroidApk) {
     Copy-Item -LiteralPath $AndroidApk -Destination (Join-Path $release "Camber-$version-android.apk")
