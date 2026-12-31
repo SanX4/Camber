@@ -185,13 +185,9 @@ Get Camber from the [releases page](https://github.com/SanX4/Camber/releases). I
 | File | What it is |
 |---|---|
 | `Camber-Setup-<version>.exe` | Installs Camber for all users of the PC (Windows asks for administrator rights once, for the camera and the firewall rules). Adds a Start menu entry and an uninstaller. Pairings and settings are in `%LOCALAPPDATA%\Camber`. |
+| `Camber-<version>-portable.zip` | Camber without installing. Unzip it, run `Set up camera.cmd` once (it asks for administrator rights so Windows can show Camber Camera), then open `Camber.exe`. Run `Remove camera.cmd` before you delete the folder. No shortcuts and no start with Windows. |
 | `Camber-<version>-android.apk` | The phone app. Open it on the phone to install. |
 | `SHA256SUMS.txt` | Checksums of the files above. |
-
-> [!NOTE]
-> **The Rust version described here is not released yet.** The download today is 0.9.0-dev.1, the
-> earlier Windows app (with its Android app as `Camber-0.9.0-dev.1-<abi>-internal.apk`). To try this
-> version now, [build it from source](#build-from-source). It will be released as 0.10.0-dev.1.
 
 What changed in each version is in the [changelog](CHANGELOG.md). Setup updates an installed copy in
 place and keeps your pairings.

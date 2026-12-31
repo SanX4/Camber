@@ -7,14 +7,15 @@ release may change how things work.
 
 ## [Unreleased]
 
-To be released as 0.10.0-dev.1, the version in `Cargo.toml`. Until then the
-download is 0.9.0-dev.1; build from source to try this one.
+## [0.10.0-dev.1] - 2027-01-01
 
 The Windows app, rewritten in Rust. Phones paired with 0.9 keep working, and
 Setup updates a 0.9 installation in place.
 
 ### Added
 
+- **A portable download.** `Camber-0.10.0-dev.1-portable.zip` runs without
+  installing; two scripts set up and remove Camber Camera.
 - **One program instead of four.** `Camber.exe` is the window, the tray icon,
   the signaling server and the video engine, with no .NET or Windows App SDK to
   install.
@@ -57,5 +58,6 @@ Setup updates a 0.9 installation in place.
 The first development build: an Android app, a C# Windows app with a C++ media
 worker, Camber Camera and Setup.
 
-[Unreleased]: https://github.com/SanX4/Camber/compare/v0.9.0-dev.1...HEAD
+[Unreleased]: https://github.com/SanX4/Camber/compare/v0.10.0-dev.1...HEAD
+[0.10.0-dev.1]: https://github.com/SanX4/Camber/compare/v0.9.0-dev.1...v0.10.0-dev.1
 [0.9.0-dev.1]: https://github.com/SanX4/Camber/releases/tag/v0.9.0-dev.1

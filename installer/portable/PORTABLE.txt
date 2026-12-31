@@ -1,0 +1,13 @@
+Camber {VERSION} portable for 64-bit Windows 11
+
+This folder runs Camber without installing it.
+
+1. Keep this folder where it will stay (moving it later means setting the camera up again).
+2. Run "Set up camera.cmd" once and allow it to make changes. Windows needs this to show
+   Camber Camera to Teams, Zoom, Meet, Discord and OBS.
+3. Open Camber.exe. Pairing and sharing work as in README.txt.
+
+To stop using it: close Camber from the tray, run "Remove camera.cmd", then delete the folder.
+Your pairings are kept in %LOCALAPPDATA%\Camber; delete that folder too to remove them.
+
+The portable copy does not start with Windows or add shortcuts. Use the installer for that.

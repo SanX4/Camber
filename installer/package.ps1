@@ -134,6 +134,17 @@ try {
 }
 if ($Sign) { Set-Signature (Join-Path $release "Camber-Setup-$version.exe") }
 
+# The portable zip: the same files as Setup, plus scripts that register the camera with Windows.
+$portable = Join-Path $dist "Camber-$version-portable"
+if (Test-Path $portable) { Remove-Item $portable -Recurse -Force }
+Copy-Item -LiteralPath $stage -Destination $portable -Recurse
+foreach ($script in 'Set up camera.cmd', 'Remove camera.cmd') {
+    Write-Text ([IO.File]::ReadAllText((Join-Path $PSScriptRoot "portable\$script"))) (Join-Path $portable $script)
+}
+Write-Text ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'portable\PORTABLE.txt')).Replace('{VERSION}', $version)) (Join-Path $portable 'PORTABLE.txt')
+Compress-Archive -Path $portable -DestinationPath (Join-Path $release "Camber-$version-portable.zip") -CompressionLevel Optimal
+Remove-Item $portable -Recurse -Force
+
 if ($AndroidApk) {
     Copy-Item -LiteralPath $AndroidApk -Destination (Join-Path $release "Camber-$version-android.apk")
 }
