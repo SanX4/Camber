@@ -9,7 +9,7 @@ body:
     attributes:
       label: Camber version
       description: On the About page on Windows.
-      placeholder: 0.10.0
+      placeholder: 1.0.0
     validations:
       required: true
   - type: input

@@ -38,4 +38,4 @@ What Camber does not do yet, or does not do well. If something here matters to y
   from there.
 - **Not yet tested:** two Windows accounts sharing at the same time, and screen readers on every
   page.
-- This is an early release. Expect rough edges, and keep your old webcam for important calls.
+- Camber has been tried on few phones and PCs so far. Keep your old webcam for important calls.

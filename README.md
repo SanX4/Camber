@@ -14,7 +14,7 @@
   <img alt="Windows 11, 64-bit" src="https://img.shields.io/badge/Windows%2011-x64-2f7bf5?style=flat-square">
   <img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3ddc84?style=flat-square&logo=android&logoColor=white">
   <img alt="License: all rights reserved" src="https://img.shields.io/badge/license-all%20rights%20reserved-3a3a3a?style=flat-square">
-  <img alt="Status: early release" src="https://img.shields.io/badge/status-early%20release-d69e2e?style=flat-square">
+  <img alt="Version 1.0" src="https://img.shields.io/badge/version-1.0-2f6fed?style=flat-square">
   <br>
   <a href="https://github.com/SanX4/Camber/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/SanX4/Camber?include_prereleases&style=flat-square&label=release&color=3f63c4"></a>
   <a href="https://github.com/SanX4/Camber/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/SanX4/Camber/total?style=flat-square&color=3f63c4"></a>
@@ -198,8 +198,7 @@ place and keeps your pairings.
 > against `SHA256SUMS.txt`, run `Get-FileHash` on it in PowerShell.
 
 > [!IMPORTANT]
-> **This is an early release**, still before version 1.0. Camber has been tried on Windows 11 with a
-> Galaxy S24+. Keep your old webcam for calls that matter, and please
+> Camber has been tried on Windows 11 with a Galaxy S24+. Keep your old webcam for calls that matter, and please
 > [report what breaks](https://github.com/SanX4/Camber/issues).
 
 <a id="what-it-cannot-do-yet"></a>

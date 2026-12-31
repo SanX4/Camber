@@ -892,7 +892,7 @@ dependencies = [
 
 [[package]]
 name = "camber-app"
-version = "0.10.0-dev.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "camber-core",
@@ -915,7 +915,7 @@ dependencies = [
 
 [[package]]
 name = "camber-core"
-version = "0.10.0-dev.1"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "hex",
@@ -931,7 +931,7 @@ dependencies = [
 
 [[package]]
 name = "camber-host"
-version = "0.10.0-dev.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -964,7 +964,7 @@ dependencies = [
 
 [[package]]
 name = "camber-media"
-version = "0.10.0-dev.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "camber-core",

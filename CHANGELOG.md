@@ -7,6 +7,12 @@ release may change how things work.
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-01
+
+The first version 1. The same app as 0.10.0-dev.1, now numbered 1.0.0 on
+Windows and Android. Setup and the phone update a 0.9 or 0.10 installation in
+place and keep your pairings.
+
 ## [0.10.0-dev.1] - 2027-01-01
 
 The Windows app, rewritten in Rust. Phones paired with 0.9 keep working, and
@@ -14,7 +20,7 @@ Setup updates a 0.9 installation in place.
 
 ### Added
 
-- **A portable download.** `Camber-0.10.0-dev.1-portable.zip` runs without
+- **A portable download.** `Camber-<version>-portable.zip` runs without
   installing; two scripts set up and remove Camber Camera.
 - **One program instead of four.** `Camber.exe` is the window, the tray icon,
   the signaling server and the video engine, with no .NET or Windows App SDK to
@@ -58,6 +64,7 @@ Setup updates a 0.9 installation in place.
 The first development build: an Android app, a C# Windows app with a C++ media
 worker, Camber Camera and Setup.
 
-[Unreleased]: https://github.com/SanX4/Camber/compare/v0.10.0-dev.1...HEAD
+[Unreleased]: https://github.com/SanX4/Camber/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/SanX4/Camber/compare/v0.10.0-dev.1...v1.0.0
 [0.10.0-dev.1]: https://github.com/SanX4/Camber/compare/v0.9.0-dev.1...v0.10.0-dev.1
 [0.9.0-dev.1]: https://github.com/SanX4/Camber/releases/tag/v0.9.0-dev.1

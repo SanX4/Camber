@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/camber-core", "crates/camber-host", "crates/camber-media", "crates/camber-app"]
 
 [workspace.package]
-version = "0.10.0-dev.1"
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.89"
 license = "LicenseRef-Proprietary"
@@ -12,7 +12,7 @@ publish = false
 # The one version for every part of Camber: Camber.exe, the camera DLL, Setup and the Android app.
 # Android also needs a whole number that goes up with every release.
 [workspace.metadata.camber]
-android-version-code = 10
+android-version-code = 11
 
 [workspace.dependencies]
 camber-core = { path = "crates/camber-core" }
